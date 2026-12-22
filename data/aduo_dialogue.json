@@ -1,0 +1,28 @@
+{
+  "intro": {
+    "start": "a1",
+    "nodes": {
+      "a1": {"speaker":"阿朵","mood":"neutral","text":"架子上有五个位置。今天，只有一颗糖是亮的。","next":"a2"},
+      "a2": {"speaker":"阿朵","mood":"neutral","text":"糖是给早上要考试的人的。考试还没开始，人先紧张起来了。","next":"a3"},
+      "a3": {"speaker":"阿朵","mood":"neutral","text":"它不负责让人不紧张。它只负责提醒你：你已经在照顾自己了。","next":"a4"},
+      "a4": {"speaker":"阿朵","mood":"happy","text":"慢慢来。等你准备好，再去拆那张糖纸。"}
+    }
+  },
+  "guide": {
+    "start": "b1",
+    "nodes": {
+      "b1": {"speaker":"阿朵","mood":"neutral","text":"信纸亮着呢。它昨天就在门口站了很久。","next":"b2"},
+      "b2": {"speaker":"阿朵","mood":"neutral","text":"有人把话咽回去了。咽回去的话，会一直在心里转。","next":"b3"},
+      "b3": {"speaker":"阿朵","mood":"neutral","text":"如果你愿意，可以替她把那句话写下来。写给她妈妈，也写给她自己。","next":"b4"},
+      "b4": {"speaker":"阿朵","mood":"happy","text":"不着急。她等得到。"}
+    }
+  },
+  "closing": {
+    "start": "c1",
+    "nodes": {
+      "c1": {"speaker":"阿朵","mood":"neutral","text":"两个位置都亮过了。剩下那三样，还暗着。","next":"c2"},
+      "c2": {"speaker":"阿朵","mood":"neutral","text":"它们也在等。只是今天，还没轮到。","next":"c3"},
+      "c3": {"speaker":"阿朵","mood":"happy","text":"打烊之前，再看一眼这间店吧。"}
+    }
+  }
+}

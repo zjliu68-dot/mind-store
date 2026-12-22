@@ -1,0 +1,12 @@
+ado_ai.local.json
+userlogs/
+.godot/
+
+.godot_user/
+*.local.json
+ado_ai.cfg
+export_credentials.cfg
+.env
+.env.*
+*.pck
+*.exe
