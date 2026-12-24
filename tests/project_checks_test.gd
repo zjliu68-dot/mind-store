@@ -610,10 +610,8 @@ func _test_store_props() -> void:
 		_check(halo != null, "道具 %s 缺少光晕" % prop.name)
 		var area := prop as InteractableArea
 		_check(area != null and not area.prompt_text.is_empty(), "道具 %s 缺少提示文案" % prop.name)
-		if str(prop.get_meta("story_name", "")) == "许乐乐":
-			_check(area.prompt_text.begins_with("按 E"), "许乐乐道具应可进入")
-		if str(prop.get_meta("story_name", "")) == "孙浩":
-			_check(area.prompt_text.contains("暂未开放"), "孙浩道具应显示暂未开放")
+		var slot := GameManager.STORY_NAMES.find(str(prop.get_meta("story_name", "")))
+		_check(slot >= 0 and area.prompt_text.begins_with("按 E") and area.prompt_text.contains(GameManager.TRAINING_TITLES[slot]), "训练道具没有映射到对应故事：" + prop.name)
 	_check(store._interactables.size() == 6, "店内应统一管理 5 个道具和阿朵，共 6 个交互区")
 	var world_collision := store.get_node_or_null("WorldCollision")
 	_check(world_collision != null, "店内缺少 WorldCollision")

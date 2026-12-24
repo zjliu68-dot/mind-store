@@ -28,6 +28,9 @@ const ASSESSMENT_PATH := "user://assessment_records.json"
 const ASSESSMENT_PROGRESS_PATH := "user://assessment_progress.json"
 const ASSESSMENT_STORY_IDS := ["excursion", "teamwork", "moving", "festival", "birthday"]
 var assessment_origin := Vector2.INF
+const TRAINING_TITLES := ["校园日常", "家庭经历", "同伴矛盾", "关心他人", "社交选择"]
+var training_index := 0
+var training_stamps: Array[String] = []
 var selected_assessment_story := "excursion"
 const BGM_STREAM := preload("res://assets/audio/bgm.mp3")
 const DOORBELL_STREAM := preload("res://assets/audio/doorbell.wav")
@@ -192,6 +195,7 @@ func save_game(path: String = "") -> void:
 		path = SAVE_PATH
 	var config := ConfigFile.new()
 	config.set_value("progress", "version", SAVE_VERSION)
+	config.set_value("training_v2", "stamps", training_stamps)
 	config.set_value("progress", "campus_opening_seen", opening_seen)
 	config.set_value("settings", "audio_enabled", audio_enabled)
 	for story_name in STORY_NAMES:
@@ -273,6 +277,9 @@ func load_game(path: String = "") -> void:
 	var config := ConfigFile.new()
 	if config.load(path) != OK:
 		return
+	for title in TRAINING_TITLES:
+		if title in config.get_value("training_v2", "stamps", []):
+			training_stamps.append(title)
 	opening_seen = bool(config.get_value("progress", "campus_opening_seen", false))
 	audio_enabled = bool(config.get_value("settings", "audio_enabled", true))
 	for story_name in STORY_NAMES:
@@ -290,6 +297,8 @@ func load_game(path: String = "") -> void:
 
 
 func _reset_runtime_state() -> void:
+	training_stamps.clear()
+	training_index = 0
 	opening_seen = false
 	audio_enabled = true
 	pending_settlement_text = ""

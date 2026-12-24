@@ -564,13 +564,7 @@ func _refresh_mode_badge() -> void:
 func _refresh_records() -> void:
 	for child in _record_list.get_children():
 		child.queue_free()
-	var unlocked := 0
-	var completed := 0
-	for story_name in GameManager.STORY_NAMES:
-		if GameManager.story_unlocked.get(story_name, false):
-			unlocked += 1
-		if GameManager.story_completed.get(story_name, false):
-			completed += 1
+	var completed := GameManager.training_stamps.size()
 	var records: Array = []
 	if FileAccess.file_exists(GameManager.REFLECTION_PATH):
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(GameManager.REFLECTION_PATH))
@@ -578,7 +572,7 @@ func _refresh_records() -> void:
 			records = parsed
 		else:
 			_add_record_line("记录暂时无法读取")
-	_progress.text = "已读完 %d / %d    已解锁 %d    反思 %d" % [completed, GameManager.MAIN_STORY_NAMES.size(), unlocked, records.size()]
+	_progress.text = "训练印章 %d / 5    反思 %d" % [completed, records.size()]
 	if records.is_empty():
 		if not FileAccess.file_exists(GameManager.REFLECTION_PATH):
 			_add_record_line("还没有反思记录")

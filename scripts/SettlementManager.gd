@@ -31,6 +31,8 @@ var _input_purpose := ""
 var _asr_busy := false
 var _submitted := false
 var _settlement_finished := false
+var journey := false
+const Journal = preload("res://scripts/JourneyUI.gd")
 
 func _ready() -> void:
 	_build_ui()
@@ -39,7 +41,20 @@ func start_settlement(story_name: String, story_data: Dictionary, initial_choice
 	GameManager.set_input_locked(true)
 	var monologue := InnerMonologueUI.new()
 	add_child(monologue)
-	await _fade_to(0.95)
+	if journey:
+		monologue._panel.position = Vector2(56,320)
+		monologue._panel.size = Vector2(848,246)
+		monologue._panel.add_theme_stylebox_override("panel",Journal.tile(Journal.CREAM,Journal.INK,4,4))
+		monologue._label.size = Vector2(788,157)
+		monologue._label.add_theme_color_override("default_color",Journal.INK)
+		monologue._label.add_theme_font_size_override("normal_font_size",19)
+		var advance := Button.new()
+		advance.text = "点击继续   ›"
+		advance.position = Vector2(666,188)
+		advance.size = Vector2(154,42)
+		Journal.dress(advance,true)
+		monologue.enable_continue(advance)
+	await _fade_to(0.25 if journey else 0.95)
 	var perspective := str(story_data.get("perspective", ""))
 	var perspective_by_choice: Dictionary = story_data.get("perspective_by_choice", {})
 	if not final_choice_node.is_empty() and perspective_by_choice.has(final_choice_node):
@@ -49,7 +64,8 @@ func start_settlement(story_name: String, story_data: Dictionary, initial_choice
 	if not player_perspective.is_empty():
 		await monologue.show_monologue("%s的视角\n%s" % [story_name, player_perspective])
 	var other_name := "妈妈" if story_name == "方瑶" else "孙浩"
-	await monologue.show_monologue("%s的视角\n%s" % [other_name, perspective])
+	var heading := "我的手记" if journey else other_name + "的视角"
+	await monologue.show_monologue("%s\n%s" % [heading, perspective])
 	var perspective_duration_seconds := snappedf(float(Time.get_ticks_msec() - perspective_started_ms) / 1000.0, 0.01)
 	await _fade_to(0.0)
 	await monologue.show_monologue("阿朵\n%s" % str(story_data.get("reflection_prompt", "刚才的想法有变化吗？")))
@@ -69,6 +85,10 @@ func start_settlement(story_name: String, story_data: Dictionary, initial_choice
 		"voice_path": _voice_path,
 		"scored_choices": scored_choices,
 	}
+	if journey:
+		record["training_choices"] = record["scored_choices"]
+		record.erase("scored_choices")
+		record["mode"] = "training_v2"
 	if not GameManager.save_reflection_record(record):
 		await monologue.show_monologue("记录暂时没有保存成功。请检查存储空间后重新体验。")
 		GameManager.change_scene_with_fade("res://scenes/Main.tscn", true)
@@ -84,15 +104,24 @@ func start_settlement(story_name: String, story_data: Dictionary, initial_choice
 	if AIManager.is_configured():
 		var chat := ReflectionChatUI.new()
 		add_child(chat)
-		await chat.open(scored_choices)
+		var practice: Array[Dictionary] = []
+		if journey:
+			# Pick a related exercise without assigning a psychological score.
+			practice.append({"dimension": scored_choices.back()["dimension"]})
+		await chat.open(practice if journey else scored_choices)
 		chat.queue_free()
 	var ending := str(story_data.get("ending", ""))
 	if not ending.is_empty():
 		await monologue.show_monologue("阿朵\n%s" % ending)
 	if not _settlement_finished:
 		_settlement_finished = true
-		GameManager.mark_story_completed(story_name)
-		GameManager.unlock_story(story_name)
+		if journey:
+			if not GameManager.training_stamps.has(story_name):
+				GameManager.training_stamps.append(story_name)
+			GameManager.save_game()
+		else:
+			GameManager.mark_story_completed(story_name)
+			GameManager.unlock_story(story_name)
 		GameManager.change_scene_with_fade("res://scenes/Main.tscn", true)
 
 func _fade_to(alpha: float) -> void:
@@ -315,7 +344,10 @@ func _build_ui() -> void:
 	var question := Label.new()
 	question.text = "如果现在重新面对这件事，你还会怎么想？"
 	_choice_box.add_child(question)
-	for option in REFLECTION_OPTIONS:
+	var options := REFLECTION_OPTIONS
+	if journey:
+		options = ["我愿意再试一次刚才的做法。", "我想换一种说法。", "我想先听听对方的想法。", "我还需要一点时间。", "我想用自己的话说。"]
+	for option in options:
 		var button := Button.new()
 		button.text = option
 		button.pressed.connect(_on_choice_selected.bind(option))
@@ -355,3 +387,15 @@ func _build_ui() -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.custom_minimum_size = Vector2(600, 32)
 	_reason_box.add_child(_status)
+	if journey:
+		_panel.add_theme_stylebox_override("panel",Journal.tile(Journal.CREAM,Journal.INK,4,4))
+		for l in [heading,question,reason_label,_status]:
+			l.add_theme_color_override("font_color",Journal.INK)
+		for b in _choice_box.get_children()+actions.get_children():
+			if b is Button:
+				Journal.dress(b,b == submit)
+				b.custom_minimum_size.y = 44
+		_reason_input.add_theme_stylebox_override("normal",Journal.tile(Color("fffaf0"),Color("bc8859")))
+		_reason_input.add_theme_color_override("font_color",Journal.INK)
+		_reason_input.add_theme_color_override("caret_color",Journal.INK)
+		_reason_input.add_theme_color_override("font_placeholder_color",Color("836451"))

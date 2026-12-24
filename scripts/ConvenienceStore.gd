@@ -1,12 +1,6 @@
 extends Node2D
 
-const STORY_SCENES := {
-	"许乐乐": "res://scenes/StoryXuLeLe.tscn",
-	"方瑶": "res://scenes/StoryFangYao.tscn",
-	"孙浩": "res://scenes/Main.tscn",
-	"纪云月": "res://scenes/Main.tscn",
-	"王一诺": "res://scenes/Main.tscn",
-}
+const JOURNEY := "res://scenes/TrainingJourney.tscn"
 const FINALE_SCENE := "res://scenes/Finale.tscn"
 const ASSESSMENT_SCENE := "res://scenes/AssessmentFull.tscn"
 const ASSESSMENT_STORIES := {
@@ -15,11 +9,6 @@ const ASSESSMENT_STORIES := {
 	"孙浩": {"id": "moving", "label": "搬家交友"},
 	"纪云月": {"id": "festival", "label": "校园艺术节"},
 	"王一诺": {"id": "birthday", "label": "生日礼物"},
-}
-const PLACEHOLDER_HINTS := {
-	"孙浩": "孙浩 · 一瓶没有开封的水。",
-	"纪云月": "纪云月 · 一支笔帽被咬过的笔。",
-	"王一诺": "王一诺 · 一颗薄荷糖，糖纸已经有点皱了。",
 }
 const HALO_ALPHA_READY := 0.78
 const HALO_ALPHA_DONE := 0.30
@@ -126,15 +115,14 @@ func _clear_active_interactable() -> void:
 func _aduo_prompt() -> String:
 	if GameManager.is_assessment_mode():
 		return "按 E 了解测评模式"
-	if GameManager.is_finale_available():
+	if GameManager.training_stamps.size() == 5:
 		return "按 E 和阿朵说打烊的事"
 	return "按 E 和阿朵说话"
 
 
 func _setup_story_prop(prop: Node) -> void:
 	var story_name := str(prop.get_meta("story_name", ""))
-	var unlocked := GameManager.is_story_unlocked(story_name)
-	var completed := GameManager.is_story_completed(story_name)
+	var index := GameManager.STORY_NAMES.find(story_name)
 	var icon := prop.get_node_or_null("Icon") as Sprite2D
 	var label := prop.get_node_or_null("Label") as Label
 	var halo := _ensure_halo(prop)
@@ -156,34 +144,19 @@ func _setup_story_prop(prop: Node) -> void:
 			area.prompt_text = "按 E 进入%s测评" % str(assessment.get("label", story_name))
 			area.interacted.connect(_on_story_interacted.bind(story_name))
 		return
-	if completed:
-		if icon:
-			icon.modulate = Color.WHITE
-		halo.visible = true
-		halo.modulate = Color(1.0, 0.9, 0.68, HALO_ALPHA_DONE)
-		if label:
-			label.add_theme_color_override("font_color", Color(0.98, 0.86, 0.6))
-	elif unlocked:
-		if icon:
-			icon.modulate = Color.WHITE
-		halo.visible = true
-		halo.modulate = Color(1.0, 0.9, 0.68, HALO_ALPHA_READY)
+	if index < 0:
+		return
+	var title: String = GameManager.TRAINING_TITLES[index]
+	var done := GameManager.training_stamps.has(title)
+	halo.visible = true
+	halo.modulate = Color("87eaca") if done else Color("ffcc76")
+	if not done:
 		_start_breathing(halo)
-		if label:
-			label.add_theme_color_override("font_color", Color(0.98, 0.82, 0.42))
-	else:
-		if icon:
-			icon.modulate = Color(0.42, 0.47, 0.52, 0.85)
-		halo.visible = false
-		if label:
-			label.add_theme_color_override("font_color", Color(0.62, 0.68, 0.72))
+	if label:
+		label.text = title
+		label.add_theme_color_override("font_color", Color("a6ffe2") if done else Color("ffe59a"))
 	if area:
-		if completed:
-			area.prompt_text = "按 E 重看%s故事" % story_name
-		elif unlocked:
-			area.prompt_text = "按 E 进入%s故事" % story_name
-		else:
-			area.prompt_text = "%s · 暂未开放" % story_name
+		area.prompt_text = "按 E %s《%s》  ·  印章 %d/5" % ["重温" if done else "进入", title, GameManager.training_stamps.size()]
 		area.interacted.connect(_on_story_interacted.bind(story_name))
 
 
@@ -234,14 +207,8 @@ func _on_story_interacted(story_name: String) -> void:
 		GameManager.selected_assessment_story = str(ASSESSMENT_STORIES.get(story_name, {}).get("id", ""))
 		GameManager.change_scene_with_fade(ASSESSMENT_SCENE)
 		return
-	if not GameManager.is_story_unlocked(story_name):
-		var hint := str(PLACEHOLDER_HINTS.get(story_name, "这里还暗着。"))
-		GameManager.show_toast(hint)
-		return
-	print("进入%s故事" % story_name)
-	var target_scene: String = STORY_SCENES.get(story_name, "")
-	if target_scene != "" and target_scene != "res://scenes/Main.tscn":
-		GameManager.change_scene_with_fade(target_scene)
+	GameManager.training_index = GameManager.STORY_NAMES.find(story_name)
+	GameManager.change_scene_with_fade(JOURNEY)
 
 
 func _on_ado_interacted() -> void:
@@ -250,12 +217,15 @@ func _on_ado_interacted() -> void:
 	if GameManager.is_assessment_mode():
 		GameManager.show_toast("货架上的五个物品分别对应五个测评故事。")
 		return
-	var layer := AduoDialogue.select_layer(GameManager.story_completed, GameManager.story_unlocked)
-	var dialogue := AduoDialogue.get_layer(layer)
-	if dialogue.is_empty():
-		GameManager.show_toast("阿朵好像不在。")
-		push_warning("阿朵对话数据缺失: " + layer)
-		return
+	var remaining := []
+	for title in GameManager.TRAINING_TITLES:
+		if not GameManager.training_stamps.has(title):
+			remaining.append(title)
+	var layer := AduoDialogue.LAYER_CLOSING if remaining.is_empty() else AduoDialogue.LAYER_INTRO
+	var greeting := "五枚印章都齐了！陪我把店里的灯一盏盏关掉吧。"
+	if not remaining.is_empty():
+		greeting = "货架上有五件小物，走近按 E 就能打开一段经历。你已经收集了 %d 枚印章。要不要去看看《%s》？" % [GameManager.training_stamps.size(), remaining.front()]
+	var dialogue := {"start":"welcome", "nodes":{"welcome":{"speaker":"阿朵","mood":"happy","text":greeting,"next":"bye"}, "bye":{"speaker":"阿朵","text":"准备好了，就出发吧。"}}}
 	_talking_to_aduo = true
 	DialogueManager.dialogue_finished.connect(_on_aduo_dialogue_finished.bind(layer), CONNECT_ONE_SHOT)
 	DialogueManager.start_dialogue(dialogue)

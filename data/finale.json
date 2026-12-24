@@ -2,14 +2,54 @@
   "title": "打烊",
   "lights": 6,
   "beats": [
-    {"who":"narrator","lights":6,"text":"阿朵从柜台后面走出来，伸手去够货架上的开关。"},
-    {"who":"aduo","mood":"neutral","lights":5,"text":"那三个位置，我先留着。"},
-    {"who":"aduo","mood":"neutral","lights":4,"text":"糖是给早上要考试的人的。今天，它等到了。"},
-    {"who":"aduo","mood":"neutral","lights":3,"text":"信纸是给有话说不出口的人的。她也等到了。"},
-    {"who":"aduo","mood":"neutral","lights":2,"text":"这间店不卖东西。只借一个地方，让人把话放下。"},
-    {"who":"aduo","mood":"happy","lights":1,"text":"今天到这儿。你的那一份，也放在柜台上了。"},
-    {"who":"narrator","lights":0,"text":"门头的灯灭了，只剩柜台上一点暖光。"},
-    {"who":"aduo","mood":"neutral","lights":0,"text":"晚安。灯我先留着。"}
+    {
+      "who": "narrator",
+      "lights": 6,
+      "text": "阿朵从柜台后面走出来，伸手去够货架上的开关。"
+    },
+    {
+      "who": "aduo",
+      "mood": "neutral",
+      "lights": 5,
+      "text": "第一颗糖的味道，还记得吗？"
+    },
+    {
+      "who": "aduo",
+      "mood": "neutral",
+      "lights": 4,
+      "text": "那两张信纸，留了一张给妈妈回话。"
+    },
+    {
+      "who": "aduo",
+      "mood": "neutral",
+      "lights": 3,
+      "text": "模型有一道接缝。你也学会了问一句：刚才发生了什么？"
+    },
+    {
+      "who": "aduo",
+      "mood": "neutral",
+      "lights": 2,
+      "text": "画框里的故事，要听画画的人慢慢讲。"
+    },
+    {
+      "who": "aduo",
+      "mood": "happy",
+      "lights": 1,
+      "text": "最后这颗薄荷糖，送给愿意说真话的你。"
+    },
+    {
+      "who": "narrator",
+      "lights": 0,
+      "text": "门头的灯灭了，只剩柜台上一点暖光。"
+    },
+    {
+      "who": "aduo",
+      "mood": "neutral",
+      "lights": 0,
+      "text": "晚安。灯我先留着。"
+    }
   ],
-  "end": {"goto": "menu"}
+  "end": {
+    "goto": "menu"
+  }
 }
