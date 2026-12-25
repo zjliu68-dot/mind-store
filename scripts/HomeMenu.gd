@@ -99,7 +99,7 @@ func _build_menu() -> void:
 
 	_reset_dialog = ConfirmationDialog.new()
 	_reset_dialog.title = "重置进度"
-	_reset_dialog.dialog_text = "会清空已解锁和已读完的故事，反思记录保留。确定吗？"
+	_reset_dialog.dialog_text = "会清空故事进度、学生证、装扮、星星和纪念架，反思记录保留。确定重置吗？"
 	_reset_dialog.ok_button_text = "重置"
 	_reset_dialog.cancel_button_text = "取消"
 	_reset_dialog.confirmed.connect(_on_reset_confirmed)
@@ -622,6 +622,9 @@ func _on_back_pressed() -> void:
 func _on_store_pressed() -> void:
 	if not _can_start():
 		_api_gate.visible = true
+		return
+	if GameManager.is_training_mode() and GameManager.student.is_empty():
+		GameManager.change_scene_with_fade(GameManager.FITTING_ROOM)
 		return
 	if GameManager.opening_seen:
 		GameManager.play_doorbell()

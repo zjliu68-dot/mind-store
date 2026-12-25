@@ -1,5 +1,7 @@
 extends Control
 
+const Cast = preload("res://scripts/SchoolCast.gd")
+
 signal ask
 signal reacted
 
@@ -29,6 +31,68 @@ var social := -1
 var objective := ""
 var goal_ids: Array = []
 
+var ink_layer: Control
+var trace_step := 0
+const STROKES := [
+	[Vector2(323,127),Vector2(299,176)],
+	[Vector2(367,106),Vector2(374,179),Vector2(384,202),Vector2(416,213),Vector2(472,210),Vector2(486,174)],
+	[Vector2(410,53),Vector2(442,100)],
+	[Vector2(495,104),Vector2(527,153)]
+]
+
+# Draw above the inner paper of the shared frame, below the buttons.
+func _paper_layer(paint: Callable) -> void:
+	ink_layer = Control.new()
+	ink_layer.mouse_filter = MOUSE_FILTER_IGNORE
+	ink_layer.size = box.size
+	box.add_child(ink_layer)
+	ink_layer.draw.connect(paint)
+
+func _trace() -> void:
+	_clear()
+	state = "trace"
+	trace_step = 0
+	box = UI.frame(hud,Rect2(70,112,820,376))
+	UI.badge(box,"语文小测  ·  "+pen,Rect2(28,-20,240,42))
+	_paper_layer(_draw_writing)
+	prompt = UI.label(box,"跟着星星点四下，写出一个“心”字。",Rect2(42,253,728,44),20,UI.TEAL)
+	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for i in STROKES.size():
+		var start: Vector2 = STROKES[i][0]
+		var b := _button(box,str(i+1),Rect2(start-Vector2(22,22),Vector2(44,44)),_stroke.bind(i),i==0)
+		b.disabled = i != 0
+	_button(box,"直接交卷",Rect2(602,304,177,46),_ask,false)
+
+func _draw_writing() -> void:
+	var paper := Color("eec79b")
+	for x in [271,411,551]:
+		ink_layer.draw_line(Vector2(x,32),Vector2(x,239),paper,2)
+	for y in [32,135,239]:
+		ink_layer.draw_line(Vector2(271,y),Vector2(551,y),paper,2)
+	for i in STROKES.size():
+		var color := Color("417188") if pen == "海蓝铅笔" else Color("995f31")
+		ink_layer.draw_polyline(PackedVector2Array(STROKES[i]),color if i<trace_step else Color("ecd8b9"),10)
+	if trace_step<4:
+		var star: Vector2 = STROKES[trace_step][0]+Vector2(31,-11)
+		ink_layer.draw_rect(Rect2(star-Vector2(3,10),Vector2(6,20)),Color("ef9f36"))
+		ink_layer.draw_rect(Rect2(star-Vector2(10,3),Vector2(20,6)),Color("ef9f36"))
+
+func _stroke(i: int) -> void:
+	if trace_step != i:
+		return
+	menu[i].hide()
+	trace_step += 1
+	ink_layer.queue_redraw()
+	if trace_step < 4:
+		menu[trace_step].disabled = false
+		UI.dress(menu[trace_step],true)
+		prompt.text = ["","一点，接着写弯弯的钩。","再点一下，还有最后两笔。","最后一点，落在右边。"][trace_step]
+	else:
+		_remember("我用新铅笔写了一个“心”字。")
+		menu.back().text = "交卷看结果"
+		UI.dress(menu.back(),true)
+		prompt.text = "写好啦！我把卷子仔细检查了一遍。"
+
 func _ready() -> void:
 	size = Vector2(960,600)
 	add_child(world)
@@ -41,7 +105,9 @@ func _ready() -> void:
 func start(story: Dictionary) -> void:
 	chapter_data = story
 	world.enter(0)
-	_speak("阿朵","我叫阿朵，进来看看吧！今天有语文小测验，文具在上面的架子上。\n\n你看见同班的纪云月正低着头翻书包。","进店看看",_explore)
+	GameManager.meet_partner(5)
+	var greeting := "我叫阿朵，进来看看吧！" if GameManager.student.is_empty() else GameManager.student_name()+"，早上好！"
+	_speak("阿朵",greeting+"今天有语文小测验，铅笔在正前方的文具架上。挑好后，来左边的收银台找我付钱吧！","进店看看",_explore)
 
 func _clear() -> void:
 	bringing_pen = false
@@ -70,27 +136,27 @@ func _button(parent: Control, title: String, rect: Rect2, action: Callable, gree
 func _near(id: String) -> void:
 	if not is_instance_valid(prompt):
 		return
+	if phase == 0 and not pen.is_empty() and id in ["aduo","ji"]:
+		prompt.text = "按 E 或点击收银台，去找阿朵付钱" if not paid else "按 E 或点击纪云月，去和她打个招呼"
+		return
 	prompt.text = "方向键 / WASD 移动     E 互动     也可点击人物或物品" if id == "" else "按 E 互动     ·     "+world.targets[id].label
 
 func _explore() -> void:
 	_clear()
 	state = "explore"
 	goal_ids = []
+	world.checkout = phase == 0 and not pen.is_empty() and not paid
 	match phase:
 		0:
 			if pen.is_empty():
-				goal_ids.append("pens")
-			if not met:
-				goal_ids.append("ji")
-			if not paid and not pen.is_empty():
-				goal_ids.append("aduo")
-			objective = "挑一支笔，看看纪云月在找什么"
-			if met:
-				objective = "去文具架挑一支笔" if pen.is_empty() else "拿着笔找阿朵结账"
-			elif paid:
-				objective = "和纪云月打个招呼"
-			elif not pen.is_empty():
-				objective = "找阿朵结账，和纪云月打招呼"
+				goal_ids = ["pens"]
+				objective = "去正前方的文具架挑一支笔"
+			elif not paid:
+				goal_ids = ["aduo"]
+				objective = "拿好"+pen+"，去左边收银台付钱"
+			else:
+				goal_ids = ["ji"]
+				objective = "付好钱啦，去看看纪云月在找什么"
 		1:
 			goal_ids = ["aduo"] if world.lent else ["ji","aduo"]
 			objective = "找阿朵聊聊自己的心情" if world.lent else "可以借笔给纪云月，或去找阿朵"
@@ -107,15 +173,15 @@ func _explore() -> void:
 				objective = "到座位参加小测，也可以先复习"
 				goal_ids = ["desk"]
 		3:
-			objective = "看看坐在台阶上的孙浩"
+			objective = "去看看台阶上的同班同学孙浩"
 			goal_ids = ["sun","bench","track"]
 	var tag := Panel.new()
 	tag.position = Vector2(278,18)
-	tag.size = Vector2(388,46)
+	tag.size = Vector2(306,46)
 	tag.add_theme_stylebox_override("panel",UI.tile(Color("433024ed"),UI.GOLD,2,2))
 	hud.add_child(tag)
-	UI.label(tag,"目标   "+objective,Rect2(14,0,368,46),17,UI.CREAM)
-	_button(hud,"书包  B",Rect2(679,19,119,42),_bag)
+	UI.label(tag,"目标   "+objective,Rect2(10,0,290,46),15,UI.CREAM)
+	_button(hud,"书包  B",Rect2(592,19,84,42),_bag)
 	var strip := Panel.new()
 	strip.position = Vector2(193,552)
 	strip.size = Vector2(574,39)
@@ -134,7 +200,18 @@ func _dialog(who: String, line: String) -> void:
 	world.frame_dialog(true)
 	box = UI.frame(hud,Rect2(38,370,884,204))
 	UI.badge(box,who,Rect2(28,-22,maxi(126,who.length()*20+36),42))
-	UI.label(box,line,Rect2(33,23,816,99),19)
+	var speaker := "孙浩" if who == "台阶旁" else who
+	if speaker in Cast.CAST:
+		var mood := Cast.CALM
+		match speaker:
+			"纪云月": mood = Cast.RELIEVED if world.lent else Cast.WORRIED
+			"孙浩": mood = Cast.story_mood(speaker,4,world.reaction)
+			"陈宇": mood = Cast.RELIEVED
+			"阿朵": mood = Cast.THINKING if phase == 1 else Cast.HAPPY
+		Cast.add_portrait(box,speaker,mood,Vector2(25,25),100)
+		UI.label(box,line,Rect2(146,20,710,106),19)
+	else:
+		UI.label(box,line,Rect2(33,23,816,99),19)
 
 func _speak(who: String, line: String, title: String, next: Callable) -> void:
 	_dialog(who,line)
@@ -161,7 +238,9 @@ func _interact(id: String) -> void:
 		"ji":
 			if not met:
 				met = true
-				_speak("纪云月","昨晚复习到很晚，今早把文具袋落家里了。我再找找，看有没有备用的笔。\n她又拉开一个小口袋，朝墙上的钟看了一眼。","看看能做什么",_check_ready)
+				var intro := "是我的同班同学纪云月！我们还一起做过小组作业。" if 0 not in GameManager.friends.people else "纪云月拉开书包，又翻了翻小口袋。"
+				GameManager.meet_partner(0)
+				_speak("纪云月",intro+"\n她看向墙上的钟：“昨晚复习到很晚，今早把文具袋落家里了。我再找找，看有没有备用的笔。”","看看能做什么",_check_ready)
 			elif not spare:
 				_speak("纪云月","谢谢你！等考完试，我就把笔还给你。","点点头",_explore)
 			elif phase > 0:
@@ -176,8 +255,7 @@ func _interact(id: String) -> void:
 			elif pen.is_empty():
 				_speak("阿朵","要买笔吗？文具架就在那边，挑好了拿到柜台来吧。","去看看",_explore)
 			elif not paid:
-				paid = true
-				_speak("阿朵","这支"+pen+"是你的了。我把它放进书包的文具袋里啦。","收好铅笔",_check_ready)
+				_speak("阿朵","你选的是"+pen+"。把零钱放在收银盘里，就可以把笔装进书包啦。","付钱，收好铅笔",_pay)
 			else:
 				_speak("阿朵","听见了吗？旁边有个小朋友在翻书包。","去看看",_explore)
 		"door":
@@ -189,6 +267,7 @@ func _interact(id: String) -> void:
 				_speak("店门口",objective+"，再出发吧。","回到店里",_explore)
 		"friend":
 			prepared = true
+			GameManager.remember_partner("talk")
 			_remember("我和陈宇聊了聊，原来他也会紧张。")
 			_speak("陈宇","我刚才也在担心会忘字呢。说出来以后，心里好像轻松了一点。","聊完了",_explore)
 		"notes":
@@ -198,7 +277,7 @@ func _interact(id: String) -> void:
 			if not unwrapped:
 				_bag()
 			else:
-				_speak("我的座位","你从书包里拿出"+pen+"，把试卷铺平。小测结束后，老师带大家当堂对了答案。","看看结果",_ask)
+				_trace()
 		"bench":
 			_remember("我在孙浩旁边坐了一会儿。")
 			_options("台阶旁","你坐在旁边。过了一会儿，孙浩低声说：“这次我考砸了。”",["想想怎么回应","再坐一会儿"],[_ask,_explore])
@@ -215,6 +294,13 @@ func _take_pen(kind: String) -> void:
 	pen = kind
 	_explore()
 
+func _pay() -> void:
+	if paid or pen.is_empty():
+		return
+	paid = true
+	world.checkout = false
+	_check_ready()
+
 func _check_ready() -> void:
 	if met and paid:
 		_ask()
@@ -222,13 +308,21 @@ func _check_ready() -> void:
 		_explore()
 
 func _ask() -> void:
+	var lift := world.camera_lift
 	_clear()
 	state = "choice"
-	hide()
+	# Keep the live shop behind the practice, choices and replies.
+	if world.room == 0:
+		world.camera_lift = lift
+		if phase == 0:
+			world.focus_view(20.0)
+	else:
+		hide()
 	ask.emit()
 
 func _enter_class() -> void:
 	world.enter(1)
+	GameManager.meet_partner(2)
 	_explore()
 
 func _remember(text: String) -> void:
@@ -275,6 +369,7 @@ func _lend() -> void:
 		return
 	spare = false
 	world.lent = true
+	GameManager.remember_partner("pen")
 	_remember("我把备用笔借给了纪云月，她终于不用再翻书包了。")
 	_speak("纪云月","“谢谢你！我还以为要没笔考试了。”她接过铅笔，拉好书包拉链。","收起书包",_explore)
 
@@ -289,7 +384,7 @@ func _breathe() -> void:
 	breath = 0
 	box = UI.frame(hud,Rect2(160,102,640,396))
 	UI.badge(box,"我的呼吸",Rect2(30,-16,160,42))
-	box.draw.connect(_ring)
+	_paper_layer(_ring)
 	prompt = UI.label(box,"按住下方按钮或空格吸气，松开呼气。按自己的节奏来。",Rect2(35,236,570,60),18)
 	var b := _button(box,"按住吸气",Rect2(307,320,296,50),_release)
 	b.button_down.connect(_inhale)
@@ -298,9 +393,9 @@ func _breathe() -> void:
 
 func _ring() -> void:
 	var r := 42+breath*51
-	box.draw_circle(Vector2(320,133),r,Color("b2dfc5"))
-	box.draw_arc(Vector2(320,133),r,0,TAU,64,UI.TEAL,3.0,true)
-	box.draw_texture_rect(Map.ITEMS[0],Rect2(287,100,66,66),false)
+	ink_layer.draw_circle(Vector2(320,133),r,Color("b2dfc5"))
+	ink_layer.draw_arc(Vector2(320,133),r,0,TAU,64,UI.TEAL,3.0,true)
+	ink_layer.draw_texture_rect(Map.ITEMS[0],Rect2(287,100,66,66),false)
 
 func _inhale() -> void:
 	if state == "breath":
@@ -323,7 +418,7 @@ func _process(delta: float) -> void:
 		if breath <= 0:
 			_end_breath(true)
 			return
-	box.queue_redraw()
+	ink_layer.queue_redraw()
 
 func _end_breath(done: bool) -> void:
 	if done:
@@ -341,10 +436,18 @@ func resume_after(question: int, selected: int) -> void:
 		2:
 			practice = selected
 			sugar = true
+			GameManager.remember_partner("sugar")
 			_speak("阿朵",chapter_data.items[2].intro[0]+"\n她递给你一颗糖：“尝尝，免费的。这叫‘今天会很好糖’，有效期到放学。”","放进书包",_explore)
 		3:
 			world.enter(2)
-			_explore()
+			GameManager.meet_partner(1)
+			if world.lent:
+				spare = true
+				GameManager.remember_partner("returned")
+				_remember("考完试，她把笔还给了我。")
+				_speak("纪云月","“"+GameManager.student_name("等一下")+"！你的笔！”纪云月从教室追出来。\n“谢谢你呀。下次你要是忘带文具，也可以来找我。”","把笔收回书包",_explore)
+			else:
+				_explore()
 		4:
 			social = selected
 			world.reaction = selected
@@ -355,7 +458,7 @@ func resume_after(question: int, selected: int) -> void:
 				world.foot = Vector2(530,417)
 				world.facing = 3
 			var line: String = ["你告诉孙浩自己也紧张过。孙浩抬起头：“我还以为只有我一个人会这样。”","你走向操场。回头看时，孙浩还坐在台阶上，低着头。","你拍拍孙浩：“下次加油。”他点点头，小声说：“嗯，我想先坐一会儿。”"][selected]
-			_speak("台阶旁",line,"听听阿朵怎么说",_done)
+			_speak("台阶旁",line,"走下台阶",_done)
 
 func _done() -> void:
 	_clear()
@@ -370,7 +473,12 @@ func diary() -> String:
 	return "".join(lines)
 
 func handle(event: InputEvent) -> bool:
-	if state == "breath" and event is InputEventKey and event.keycode == KEY_SPACE and not event.echo:
+	if state == "trace" and event.is_action_pressed("interact"):
+		if trace_step<4:
+			_stroke(trace_step)
+		else:
+			_ask()
+	elif state == "breath" and event is InputEventKey and event.keycode == KEY_SPACE and not event.echo:
 		if event.pressed:
 			_inhale()
 		else:

@@ -64,8 +64,9 @@ func start_settlement(story_name: String, story_data: Dictionary, initial_choice
 	if not player_perspective.is_empty():
 		await monologue.show_monologue("%s的视角\n%s" % [story_name, player_perspective])
 	var other_name := "妈妈" if story_name == "方瑶" else "孙浩"
-	var heading := "我的手记" if journey else other_name + "的视角"
-	await monologue.show_monologue("%s\n%s" % [heading, perspective])
+	var heading := GameManager.student_name("我")+"的手记" if journey else other_name + "的视角"
+	var entry := str(story_data.get("diary", perspective)) if journey else perspective
+	await monologue.show_monologue("%s\n%s" % [heading, entry])
 	var perspective_duration_seconds := snappedf(float(Time.get_ticks_msec() - perspective_started_ms) / 1000.0, 0.01)
 	await _fade_to(0.0)
 	await monologue.show_monologue("阿朵\n%s" % str(story_data.get("reflection_prompt", "刚才的想法有变化吗？")))
@@ -89,6 +90,7 @@ func start_settlement(story_name: String, story_data: Dictionary, initial_choice
 		record["training_choices"] = record["scored_choices"]
 		record.erase("scored_choices")
 		record["mode"] = "training_v2"
+		record["diary"] = entry
 	if not GameManager.save_reflection_record(record):
 		await monologue.show_monologue("记录暂时没有保存成功。请检查存储空间后重新体验。")
 		GameManager.change_scene_with_fade("res://scenes/Main.tscn", true)
@@ -118,6 +120,10 @@ func start_settlement(story_name: String, story_data: Dictionary, initial_choice
 		if journey:
 			if not GameManager.training_stamps.has(story_name):
 				GameManager.training_stamps.append(story_name)
+			var chapter := GameManager.TRAINING_TITLES.find(story_name)
+			if chapter >= 0 and story_data.has("echo"):
+				GameManager.campus_echoes[chapter] = story_data.echo
+				GameManager.friends.remember(GameManager.Friends.BASE[chapter])
 			GameManager.save_game()
 		else:
 			GameManager.mark_story_completed(story_name)

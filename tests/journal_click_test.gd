@@ -10,6 +10,7 @@ func _click(point: Vector2) -> void:
 		get_viewport().push_input(event, true)
 
 func _ready() -> void:
+	GameManager.partner_save_path = "user://journal_click_partners_test.cfg"
 	await get_tree().process_frame
 	GameManager.experience_mode = GameManager.MODE_TRAINING
 	GameManager.training_index = 1
@@ -32,4 +33,6 @@ func _ready() -> void:
 	assert(form._panel.visible)
 	assert(not notes._panel.visible)
 	print("Journal and follow-up mouse clicks passed")
+	if FileAccess.file_exists(GameManager.partner_save_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(GameManager.partner_save_path))
 	get_tree().quit()

@@ -1,5 +1,7 @@
 extends Node
 
+const Cast = preload("res://scripts/SchoolCast.gd")
+
 signal dialogue_finished
 signal dialogue_started
 signal choice_selected(node_id: String, choice_text: String)
@@ -62,7 +64,10 @@ func _show_node(node_id: String) -> void:
 	var portrait_id: String = SPEAKER_IDS.get(_speaker.text, "")
 	var mood := str(node.get("mood", "neutral"))
 	var portrait_path := "res://assets/portraits/%s_%s.png" % [portrait_id, mood]
-	_portrait.texture = load(portrait_path) as Texture2D if portrait_id != "" and ResourceLoader.exists(portrait_path) else null
+	if GameManager.is_training_mode() and _speaker.text == "阿朵":
+		_portrait.texture = Cast.bust("阿朵",Cast.MOODS.get(mood,Cast.CALM))
+	else:
+		_portrait.texture = load(portrait_path) as Texture2D if portrait_id != "" and ResourceLoader.exists(portrait_path) else null
 	_portrait.visible = _portrait.texture != null
 	var body := str(node.get("text", ""))
 	if body.contains("{{aduo}}"):

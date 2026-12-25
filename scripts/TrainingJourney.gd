@@ -1,12 +1,13 @@
 extends Control
 
+const Cast = preload("res://scripts/SchoolCast.gd")
+
 const STORE := "res://scenes/Main.tscn"
-const TASKS := {
-	9: ["书包里的回信", "书包夹层里露出一个纸角。把信纸展开，看看妈妈想说什么。", ["拉开书包", "拿出纸条", "展开回信"], ["一张折得方方正正的纸，夹在书里。", "纸上是妈妈的笔迹。", "宝贝，对不起，妈妈不该没问你就翻你的日记。周末我们聊聊，好吗？"]],
-	13: ["阿朵的两张卡", "把两句话放进卡片。还有一句是暂时无法确定的猜测。", ["模型的一边断了。", "我很心疼。", "他就是故意的。"], ["事实能被照片拍下来。", "感受是你心里真实的声音。", "猜测可以先放在一边，等听完对方再判断。"]],
-	18: ["安静陪伴", "吴子涵还没开口。试试陪她坐一会儿，留意周围的变化。", ["坐在旁边", "听一听展厅里的声音", "给她一点时间"], ["你们之间留了一个书包宽的位置。", "远处的脚步声慢慢小了。", "吴子涵抬起头，像是想说点什么。"]],
-	23: ["私信草稿箱", "试着拼一条私信，按“理解对方、说出担心、提出请求”的顺序点选。练习不会发送消息。", ["我知道你觉得好玩。", "我担心他看到会难过。", "能先撤回照片吗？"], ["先让对方知道你听懂了他的想法。", "说出你在担心什么。", "请求越具体，朋友越清楚能做什么。"]]
-}
+const Reactions = preload("res://scripts/JourneyReactions.gd")
+const Practice = preload("res://scripts/JourneyPractice.gd")
+var activity: Practice
+var observations: Array[String] = []
+var after_choice := false
 var stage := preload("res://scripts/JourneyStage.gd").new()
 const SchoolDay = preload("res://scripts/SchoolDay.gd")
 var school: SchoolDay
@@ -18,6 +19,7 @@ var beat := 0
 var pick := -1
 var answers: Array[Dictionary] = []
 var page := Control.new()
+var header := Panel.new()
 var text_area := Control.new()
 var leave := ConfirmationDialog.new()
 var mode := ""
@@ -25,7 +27,6 @@ var bridge := ""
 var prompt := ""
 var pages: Array[Dictionary] = []
 var setup_line := ""
-var hint: Label
 var actions: Array[Button] = []
 var dots: Array[ColorRect] = []
 var panel: Panel
@@ -42,7 +43,6 @@ func _ready() -> void:
 	page.size = size
 	page.add_child(stage)
 	stage.size = page.size
-	var header := Panel.new()
 	header.position = Vector2(22,18)
 	header.size = Vector2(244,46)
 	header.add_theme_stylebox_override("panel",UI.tile(Color("432e26f4"),Color("dfa65b"),2,2))
@@ -72,6 +72,8 @@ func _ready() -> void:
 	leave.cancel_button_text = "继续体验"
 	leave.confirmed.connect(func(): GameManager.change_scene_with_fade(STORE,true))
 	leave.visibility_changed.connect(_pause_exploration)
+	var book_ui := preload("res://scripts/PartnerBook.gd").new()
+	book_ui.attach(self,Vector2(682,20),_can_read)
 	if chapter == 0:
 		school = SchoolDay.new()
 		page.add_child(school)
@@ -83,6 +85,9 @@ func _ready() -> void:
 	else:
 		_begin()
 
+func _can_read() -> bool:
+	return page.visible and not leave.visible
+
 func _pause_exploration() -> void:
 	if school and is_instance_valid(school):
 		school.process_mode = Node.PROCESS_MODE_DISABLED if leave.visible else Node.PROCESS_MODE_INHERIT
@@ -91,6 +96,7 @@ func _pause_exploration() -> void:
 
 func _show_school() -> void:
 	mode = "school"
+	header.position.x = 22
 	actions.clear()
 	stage.hide()
 	text_area.hide()
@@ -102,8 +108,11 @@ func _school_question() -> void:
 	current = story.items[index]
 	prompt = current.prompt
 	text_area.show()
-	stage.show()
-	_question()
+	stage.visible = not school.visible
+	if int(current.id) == 1:
+		_play(1)
+	else:
+		_question()
 
 func _school_reaction() -> void:
 	stage.show()
@@ -118,6 +127,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_cancel"):
 		leave.popup_centered()
+	elif mode == "draft" and event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_1,KEY_2,KEY_3]:
+		activity._edit(event.keycode-KEY_1)
+	elif mode in ["draft","practice"] and event.is_action_pressed("interact") and not activity.proceed.disabled:
+		activity.proceed.pressed.emit()
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_1,KEY_2,KEY_3] and mode == "question":
 		actions[event.keycode-KEY_1].pressed.emit()
 	elif event.is_action_pressed("interact") and actions.size() > 0 and not actions.back().disabled and mode not in ["question","task"]:
@@ -152,6 +165,11 @@ func _open(state: String, speaker: String, height: int) -> void:
 	panel = UI.frame(text_area,Rect2(0,0,884,height))
 	UI.badge(panel,speaker,Rect2(28,-23,maxi(122,44+speaker.length()*19),41))
 	stage.set_horizon(top)
+	if school and school.visible and school.world.room == 0:
+		var focus_y := 360.0 if index == 0 else school.world.foot.y
+		school.world.focus_view(maxf(20.0,focus_y-top+24.0))
+		# The register is below the chapter badge when the camera pans up.
+		header.position.x = 325 if index == 1 else 22
 	panel.position.y = 6
 	panel.create_tween().tween_property(panel,"position:y",0.0,0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
@@ -162,10 +180,26 @@ func _say(line: String) -> void:
 
 func _begin() -> void:
 	current = story.items[index]
+	var partner_ids := {5:4,6:5,10:2,12:1,13:5,15:3,20:2,22:5}
+	if partner_ids.has(int(current.id)):
+		GameManager.meet_partner(partner_ids[int(current.id)])
 	beat = 0
 	pages.clear()
-	for i in current.intro.size():
-		var text: String = current.intro[i]
+	# Investigating these scenes supplies the details previously told by the narrator.
+	var intro: Array = current.intro
+	match int(current.id):
+		10: intro = [current.intro[0]+"我同班的陈宇正在帮忙擦桌子。"+"回来的时候，小模型掉在地上，一边摔断了。"]
+		11: intro = ["值日老师路过，看看地上的碎片：“先把东西收好。等会儿我们一起听听是怎么回事。”"]
+		12:
+			var thought: String = ["我觉得他是故意的。","可能是我没放稳。","我也不确定他有没有看见。"][answers[0].option-1]
+			intro = ["孙浩问起刚才的事，你小声说：“%s”下课后，你说要去便利店。旁边的陈宇也听见了。" % thought]
+		15: intro = ["艺术节前一天，你在展厅帮忙摆画。你和吴子涵一起画过校园漫画。她的新作挂在最里面，她却一个人坐在角落。"]
+		20:
+			intro = []
+			if "同伴矛盾" in GameManager.training_stamps:
+				intro = ["手机亮了，是陈宇。我想起上次和他聊起小模型的那一天。"]
+	for i in intro.size():
+		var text: String = intro[i]
 		while text.length() > 94:
 			var cut := text.rfind("。",82)+1
 			if cut < 25:
@@ -177,6 +211,18 @@ func _begin() -> void:
 		pages.append({"line":text,"beat":i})
 	prompt = current.prompt
 	setup_line = ""
+	match int(current.id):
+		9: prompt = "读完妈妈的回信，你心里会怎么想？"
+		14:
+			if answers[0].option != 1:
+				current = current.duplicate(true)
+				current.options[2] = "“刚才模型摔坏了，我很心疼。现在我知道你也吓了一跳。谢谢你来解释，我想试着修好它。”"
+				current.feedback[2] = "你说出了自己的心疼，也听到了陈宇的解释。你还可以请他一起想想修补的办法。"
+		20: prompt = "如果照片里的同学看到群里的这些消息，你觉得他可能会有什么感受？"
+		24:
+			if answers.back().option == 3:
+				prompt = "陈宇又回了一句：“我就说嘛，只是开个玩笑。”现在你会怎么想？"
+
 	# Present longer conversations before the question, in their original order.
 	if prompt.length() > 76:
 		var split := prompt.rfind("。")+1
@@ -193,11 +239,15 @@ func _begin() -> void:
 				if last.option == 1:
 					bridge = "信纸还在书包里。傍晚你又摸到了纸角，决定试着写一次。"
 			16:
-				if last.option != 2:
-					bridge = "过了一会儿，你回到展厅角落，决定亲自去问问她。"
+				if last.option == 1:
+					bridge = "你先给了她一点时间。整理完最后一幅画，你决定过去轻声问问她。"
+				elif last.option == 3:
+					bridge = "老师走过来，小声说：“我在旁边。有需要就叫我。”你走到吴子涵身边。"
 			17:
 				if last.option == 1:
 					bridge = "走出几步，你又停了下来。身后传来吴子涵轻轻叫你的声音。"
+				elif last.option == 3:
+					bridge = "“能不能……等一等？”你停下来，等她慢慢开口。"
 			22:
 				if last.option != 1:
 					bridge = "当晚，聊天框还开着。你决定先打一条草稿，看看怎样才能把真实想法说清楚。"
@@ -213,59 +263,69 @@ func _next_page() -> void:
 		_say(pages[beat].line)
 		beat += 1
 	elif not setup_line.is_empty():
+		if int(current.id) == 12:
+			GameManager.meet_partner(5)
 		stage.show_scene(chapter,int(current.id),-1,false)
 		_say(setup_line)
 		setup_line = ""
-	elif TASKS.has(int(current.id)):
-		stage.show_scene(chapter,int(current.id),-1,true)
-		_task()
+	elif int(current.id) in [5,9,10,13,15,20]:
+		_play(int(current.id))
 	else:
 		_question()
 
-func _task() -> void:
-	var task: Array = TASKS[int(current.id)]
-	var step: int = stage.step
-	var multi := chapter in [2,4] and step < 3
-	_open("task",task[0],290 if multi else 190)
-	var note: String = task[1] if step == 0 else task[3][step-1]
-	if int(current.id) == 13 and step < 3:
-		note += "  找出%s。" % ["能确定的事实","心里的感受","还没核实的猜测"][step]
-	hint = UI.label(panel,note,Rect2(34,27,818,60),19)
-	if step == 3:
-		_button(panel,"回到故事",Rect2(651,116,198,46),_question)
-		return
-	var y := panel.size.y-73
-	if multi:
-		var slots := [2,0,1] if chapter == 2 else [1,2,0]
-		for n in 3:
-			var slot: int = slots[n]
-			var b := _button(panel,task[2][slot],Rect2(34+n*276,104,264,80),_try_task.bind(slot),false)
-			b.disabled = slot < step
-	else:
-		var b := _button(panel,task[2][step],Rect2(564,y,285,46),_try_task.bind(step))
-		if chapter == 3 and step > 0:
-			var duration := 1.6
-			var bar := ColorRect.new()
-			bar.color = UI.GOLD
-			bar.position = Vector2(5,39)
-			bar.size = Vector2(0,4)
-			bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			b.add_child(bar)
-			b.disabled = true
-			var pause := bar.create_tween()
-			pause.tween_property(bar,"size:x",275,duration)
-			pause.tween_callback(b.set_disabled.bind(false))
-	_button(panel,"跳过练习",Rect2(34,y,130,46),_question,false)
-	UI.label(panel,"第 %d 步   /   3" % (step+1),Rect2(193,y,160,46),16)
+func _play(number: int, draft := false, after := false) -> void:
+	after_choice = after
+	mode = "draft" if draft else "practice"
+	actions.clear()
+	text_area.hide()
+	for i in dots.size():
+		dots[i].modulate = UI.GOLD if i <= index else Color("947765")
+	stage.show_scene(chapter,number,-1,not Practice.ACTIONS.has(number))
+	stage.set_horizon(357)
+	activity = Practice.new()
+	page.add_child(activity)
+	activity.finished.connect(_practice_done)
+	activity.sent.connect(_send)
+	activity.start(current,draft)
+	if number == 1 and school:
+		activity.follow_shop(school.world)
 
-func _try_task(slot: int) -> void:
-	if slot != stage.step:
-		hint.text = "再试试。" + ("这一张要找的是%s。" % ["事实","感受","猜测"][stage.step] if chapter == 2 else "先找出%s的那一句。" % ["理解对方","说出担心","提出请求"][stage.step])
-		return
-	stage.step += 1
-	_task()
+func _close_practice() -> void:
+	page.remove_child(activity)
+	activity.queue_free()
+	activity = null
+	text_area.show()
+
+func _send(i: int) -> void:
+	_close_practice()
+	stage.show_scene(chapter,int(current.id),-1,false)
+	_respond(i)
+
+func _practice_done(note: String) -> void:
+	_close_practice()
+	if note.is_empty() and int(current.id) in [9,20]:
+		prompt = current.prompt if int(current.id)==9 else "陈宇把同学趴在桌上睡觉的照片发到了群里。"+current.prompt
+	elif note.is_empty() and int(current.id) == 10:
+		prompt = "模型摔坏了，陈宇拿着抹布站在桌边，说自己擦桌子时碰到了它。"+current.prompt
+	if not note.is_empty():
+		if int(current.id) == 14:
+			stage.repaired = true
+		if school:
+			school._remember(note)
+		else:
+			observations.append(note)
+	if after_choice:
+		stage.show_scene(chapter,int(current.id),-1,false)
+		_advance()
+	else:
+		_question()
 
 func _question() -> void:
+	if int(current.id) == 12:
+		GameManager.meet_partner(5)
+	if Practice.DRAFTS.has(int(current.id)) or Practice.ACTIONS.has(int(current.id)):
+		_play(int(current.id),true)
+		return
 	stage.show_scene(chapter,int(current.id),-1,false)
 	var heights: Array[int] = []
 	var total := 0
@@ -274,12 +334,17 @@ func _question() -> void:
 		heights.append(height)
 		total += height + 8
 	var prompt_height := 64 if prompt.length() > 42 else 41
-	_open("question","我的选择",total+prompt_height+57)
+	var speaker := "我会怎么做"
+	if current.skill in ["自身情绪识别与理解","他人情绪理解"]:
+		speaker = "我心里想"
+	elif current.skill == "共情回应":
+		speaker = "我的回应"
+	_open("question",speaker,total+prompt_height+57)
 	UI.label(panel,prompt,Rect2(34,24,816,prompt_height),19)
 	var y := 40 + prompt_height
 	for i in 3:
 		var b := _button(panel,"",Rect2(31,y,822,heights[i]),_respond.bind(i),false)
-		var key := UI.label(b,["A","B","C"][i],Rect2(9,0,43,heights[i]),19,UI.TEAL)
+		var key := UI.label(b,str(i+1),Rect2(9,0,43,heights[i]),19,UI.TEAL)
 		key.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		var line := ColorRect.new()
 		line.color = Color("e1bd8b")
@@ -292,25 +357,71 @@ func _question() -> void:
 
 func _respond(i: int) -> void:
 	pick = i
+	if int(current.id) == 17 and i == 1:
+		_sit_together()
+		return
 	if school and index == 3:
 		_show_school()
 		school.resume_after(4,i)
 		return
 	_feedback(i)
 
-func _feedback(i: int) -> void:
-	_open("feedback","阿朵",232)
-	var face := TextureRect.new()
-	face.texture = preload("res://assets/portraits/aduo_neutral.png") if chapter in [1,2,4] else preload("res://assets/portraits/aduo_happy.png")
-	face.texture_filter = TEXTURE_FILTER_NEAREST
-	face.position = Vector2(21,45)
-	panel.add_child(face)
-	UI.label(panel,current.feedback[i],Rect2(159,30,688,105),20)
-	_button(panel,"换个做法",Rect2(478,157,159,48),_question,false)
-	_button(panel,"写下手记" if index+1 == story.items.size() else "继续故事",Rect2(652,157,197,48),_commit)
+func _sit_together() -> void:
+	_open("quiet","展厅一角",178)
+	stage.seated = true
+	var line := UI.label(panel,"你在旁边坐下，等她慢慢开口。",Rect2(34,31,796,56),20)
+	var skip := _button(panel,"继续",Rect2(655,106,190,46),_feedback.bind(1))
+	# Bind the short sequence to the panel so leaving or skipping cancels it.
+	var pause := line.create_tween()
+	pause.tween_interval(1.5)
+	pause.tween_callback(func():
+		line.text = "远处的脚步声渐渐小了。她轻声说：“谢谢你在这里。”"
+		stage.show_response(1)
+	)
+	pause.tween_interval(2.4)
+	pause.tween_callback(skip.pressed.emit)
+
+func _feedback(i: int, advice := false) -> void:
+	var number := int(current.id)
+	_open("feedback","阿朵" if advice else stage.moment,215 if advice else 181)
+	if advice:
+		Cast.add_portrait(panel,"阿朵",Cast.THINKING if chapter in [1,2,4] else Cast.CALM,Vector2(23,39),120)
+		UI.label(panel,current.feedback[i],Rect2(159,26,688,102),19)
+	else:
+		if not stage.companion.is_empty():
+			var mood := Cast.story_mood(stage.companion,number,i)
+			Cast.add_portrait(panel,stage.companion,mood,Vector2(38,22),80)
+			UI.label(panel,Reactions.MOMENTS[number][i],Rect2(144,22,700,80),20)
+		else:
+			UI.label(panel,Reactions.MOMENTS[number][i],Rect2(34,26,810,76),21)
+	stage.show_response(i)
+	var row := 141 if advice else 108
+	_button(panel,"回到现场" if advice else "问问阿朵",Rect2(34,row,150,48),_feedback.bind(i,not advice),false)
+	_button(panel,"换个做法",Rect2(478,row,159,48),_question,false)
+	var next := "写下手记" if index+1 == story.items.size() else "继续故事"
+	if number == 14:
+		next = "收拾模型"
+	elif number == 18 and i == 1:
+		next = "听她讲画"
+	_button(panel,next,Rect2(652,row,197,48),_commit)
 
 func _commit() -> void:
+	var number := int(current.id)
+	if GameManager.Friends.BRANCHES.has(number):
+		GameManager.remember_partner(GameManager.Friends.BRANCHES[number]+str(pick))
 	answers.append({"item_id":int(current.id),"dimension":current.dimension,"skill":current.skill,"option":pick+1,"text":current.options[pick]})
+	if int(current.id) == 7:
+		observations.append(["我写了张气话满满的纸条。","我在枕头下放了一张白纸。","我写信请妈妈下次先问问我。"][pick])
+	elif int(current.id) == 17:
+		observations.append(["我转身离开，后来听到她叫我。","我坐在吴子涵身边，陪她等了一会儿。","我又问了一次，她想先静一静。"][pick])
+	elif int(current.id) == 23:
+		observations.append(["我请陈宇赶快删掉照片。","我私下告诉陈宇，这张照片可能让同学很难过。","我跟陈宇说，想发就发吧。"][pick])
+	if int(current.id) == 14 or (int(current.id) == 18 and pick == 1):
+		_play(int(current.id),false,true)
+		return
+	_advance()
+
+func _advance() -> void:
 	if school and index+1 < story.items.size():
 		_show_school()
 		school.resume_after(index+1,pick)
@@ -322,9 +433,9 @@ func _commit() -> void:
 	_complete()
 
 func _complete() -> void:
-	_open("complete","我的手记",214)
+	_open("complete",GameManager.student_name("我")+"的手记",214)
 	UI.label(panel,"《%s》里，哪一刻让你最想再试一次？" % story.title,Rect2(34,27,812,55),22)
-	UI.label(panel,"和阿朵聊完，就可以收下「%s」印章了。" % story.stamp,Rect2(34,80,812,42),18)
+	UI.label(panel,"收下「%s」印章后，还能把「%s」摆到店里的纪念架上。" % [story.stamp,GameManager.KEEPSAKES[chapter]],Rect2(34,80,812,42),18)
 	_button(panel,"和阿朵聊聊",Rect2(627,140,221,48),_reflect)
 
 func _reflect() -> void:
@@ -339,7 +450,19 @@ func _reflect() -> void:
 	var summary: String = "在《%s》里，最后一次选择时，我选了：\n%s" % [story.title,answers.back().text]
 	if school:
 		summary = school.diary()
+	var hand_entry := summary
+	if not school and not observations.is_empty():
+		hand_entry = "".join(observations)+"\n最后，我选了："+str(answers.back().text)
 	var count := GameManager.training_stamps.size() + (0 if GameManager.training_stamps.has(story.title) else 1)
 	var ending := "「%s」印章  ·  %d / 5\n" % [story.stamp,count]
-	ending += "五枚都齐了，回店来找我吧！" if count == 5 else "下次再来挑一件小物吧。"
-	form.start_settlement(story.title,{"perspective":summary,"reflection_prompt":story.reflection_prompt,"ending":ending},answers.front().text,"",answers)
+	ending += "五枚都齐了，回店来找我吧！" if count == 5 else "回店点右下角的纪念架，摆上今天的小物吧。"
+	var echo_line: String = Reactions.AFTER[chapter][pick]
+	if school and school.world.lent:
+		echo_line = "“备用笔今天带好啦！”纪云月拍拍笔袋。"+echo_line
+	var unlocks: Array[String] = ["闪电夹" if GameManager.student.get("look",0)==1 else "糖果夹","爱心信封","小屋徽章","画家帽","薄荷围巾"]
+	if story.title not in GameManager.training_stamps:
+		var prize: String = unlocks[chapter]
+		if count == 5:
+			prize += "和店员制服"
+		ending += "\n更衣柜收到了"+prize+"！回店点「学生证 · 换装」试试吧。"
+	form.start_settlement(story.title,{"perspective":summary,"diary":hand_entry,"reflection_prompt":story.reflection_prompt,"ending":ending,"echo":echo_line},answers.front().text,"",answers)

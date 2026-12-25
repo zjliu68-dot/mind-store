@@ -1,12 +1,12 @@
 {
   "scenarios": [
-    {"id":"recognize_01","dimension":"emotion_recognition","title":"借不到笔的同学","situation":"测验前，同桌翻遍书包也找不到笔，不停看教室里的钟，手指攥着书包带。","goal":"从动作和处境推测可能的情绪，并承认不确定性。","question":"你注意到了哪些细节？她此刻可能有什么感受？"},
-    {"id":"recognize_02","dimension":"emotion_recognition","title":"沉默的朋友","situation":"课间朋友平时爱说笑，今天却一个人坐在角落，低头看着鞋尖。","goal":"观察情绪线索，不替对方下结论。","question":"你会怎样试着了解朋友的心情？"},
-    {"id":"regulate_01","dimension":"emotion_regulation","title":"上台前一分钟","situation":"马上要轮到你上台讲故事，心跳变快，手心出汗，脑中想起自己忘词的样子。","goal":"辨认身体信号，选择可行的自我调节方式。","question":"现在你可以先做一件什么小事，让自己稳一稳？"},
-    {"id":"regulate_02","dimension":"emotion_regulation","title":"想立刻回嘴","situation":"妈妈误会你没有写作业，你很生气，已经准备大声反驳。","goal":"在强烈情绪中给自己一点暂停时间。","question":"你想先怎么照顾这份生气，再把事情说清楚？"},
-    {"id":"understand_01","dimension":"emotion_understanding","title":"幸运贴纸","situation":"你贴着幸运贴纸参加比赛，表现不错。比赛前你也认真练习了好几天。","goal":"理解情绪与行动的关系，看到自己的努力。","question":"除了贴纸，还有哪些事可能帮你发挥得更好？"},
-    {"id":"express_01","dimension":"emotion_expression","title":"被翻动的日记","situation":"家人未经允许翻了你的日记，说只是担心你。你觉得委屈又生气。","goal":"用具体事实、感受和需要表达边界。","question":"你想怎样告诉家人这件事对你的影响？"},
-    {"id":"empathy_01","dimension":"empathy","title":"考后的同桌","situation":"同桌考得不好，趴在桌上不说话。你刚才也经历了紧张，但不知道他现在想不想聊天。","goal":"尊重对方的感受与意愿，尝试陪伴。","question":"你会怎样靠近他，同时给他选择的空间？"},
-    {"id":"empathy_02","dimension":"empathy","title":"没回信的妈妈","situation":"你写了纸条告诉妈妈自己的委屈。第二天她照常做早餐，却没有提纸条。","goal":"从另一方视角思考可能的原因，不把猜测当事实。","question":"除了不在乎，她还可能在想什么？你想怎样确认？"}
+	{"id":"recognize_01","dimension":"emotion_recognition","title":"借不到笔的同学","situation":"测验前，同桌翻遍书包也找不到笔，不停看教室里的钟，手指攥着书包带。","goal":"从动作和处境推测可能的情绪，并承认不确定性。","question":"你注意到了哪些细节？她此刻可能有什么感受？"},
+	{"id":"recognize_02","dimension":"emotion_recognition","title":"沉默的朋友","situation":"课间朋友平时爱说笑，今天却一个人坐在角落，低头看着鞋尖。","goal":"观察情绪线索，不替对方下结论。","question":"你会怎样试着了解朋友的心情？"},
+	{"id":"regulate_01","dimension":"emotion_regulation","title":"上台前一分钟","situation":"马上要轮到你上台讲故事，心跳变快，手心出汗，脑中想起自己忘词的样子。","goal":"辨认身体信号，选择可行的自我调节方式。","question":"现在你可以先做一件什么小事，让自己稳一稳？"},
+	{"id":"regulate_02","dimension":"emotion_regulation","title":"想立刻回嘴","situation":"妈妈误会你没有写作业，你很生气，已经准备大声反驳。","goal":"在强烈情绪中给自己一点暂停时间。","question":"你想先怎么照顾这份生气，再把事情说清楚？"},
+	{"id":"understand_01","dimension":"emotion_understanding","title":"幸运贴纸","situation":"你贴着幸运贴纸参加比赛，表现不错。比赛前你也认真练习了好几天。","goal":"理解情绪与行动的关系，看到自己的努力。","question":"除了贴纸，还有哪些事可能帮你发挥得更好？"},
+	{"id":"express_01","dimension":"emotion_expression","title":"被翻动的日记","situation":"家人未经允许翻了你的日记，说只是担心你。你觉得委屈又生气。","goal":"用具体事实、感受和需要表达边界。","question":"你想怎样告诉家人这件事对你的影响？"},
+	{"id":"empathy_01","dimension":"empathy","title":"考后的同桌","situation":"同桌考得不好，趴在桌上不说话。你刚才也经历了紧张，但不知道他现在想不想聊天。","goal":"尊重对方的感受与意愿，尝试陪伴。","question":"你会怎样靠近他，同时给他选择的空间？"},
+	{"id":"empathy_02","dimension":"empathy","title":"没回信的妈妈","situation":"你写了纸条告诉妈妈自己的委屈。第二天她照常做早餐，却没有提纸条。","goal":"从另一方视角思考可能的原因，不把猜测当事实。","question":"除了不在乎，她还可能在想什么？你想怎样确认？"}
   ]
 }

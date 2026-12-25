@@ -1,12 +1,12 @@
 extends Control
 
+const Cast = preload("res://scripts/SchoolCast.gd")
+
 ## Foot coordinates use the same 960 x 600 space as the illustrated maps.
 signal reached(id: String)
 signal nearby_changed(id: String)
 
-const PEOPLE = preload("res://scripts/TeamworkStage.gd").PUPILS
-const ADUO = preload("res://assets/characters/aduo.png")
-const ART = [preload("res://assets/bg/store_interior.png"), preload("res://assets/bg/assessment/02_group_work.png"), preload("res://assets/bg/assessment/01_holiday_departure.png")]
+const ART = [preload("res://assets/bg/after_school_store.png"), preload("res://assets/bg/assessment/02_group_work.png"), preload("res://assets/bg/assessment/01_holiday_departure.png")]
 const ITEMS = [preload("res://assets/props/candy_unlocked.png"),preload("res://assets/props/letter_unlocked.png"),preload("res://assets/props/pen_unlocked.png"),preload("res://assets/props/water_unlocked.png"),preload("res://assets/props/mint_unlocked.png")]
 const UI = preload("res://scripts/JourneyUI.gd")
 const CELL := 10
@@ -22,6 +22,7 @@ var active := false
 var possible := ""
 var destination := ""
 var highlight: Array = []
+var checkout := false
 var lent := false
 var reaction := -1
 var controls: Dictionary = {}
@@ -66,16 +67,18 @@ func enter(which: int) -> void:
 	grid.fill_solid_region(grid.region,true)
 	match room:
 		0:
-			foot = Vector2(620,500)
-			grid.fill_solid_region(Rect2i(10,19,76,34),false)
-			_block(Rect2i(10,37,49,9)) # counter
-			_block(Rect2i(29,33,10,5))
-			_block(Rect2i(76,19,10,22)) # cooler
-			_block(Rect2i(65,28,8,6))
-			_spot("pens","文具架",Vector2(416,120),Vector2(420,230),-10)
-			_spot("ji","纪云月",Vector2(690,310),Vector2(620,330),143)
-			_spot("aduo","阿朵",Vector2(340,369),Vector2(340,470),135)
-			_spot("door","去教室",Vector2(410,546),Vector2(410,510),59)
+			foot = Vector2(480,490)
+			grid.fill_solid_region(Rect2i(6,22,84,31),false)
+			_block(Rect2i(4,31,31,12))
+			_block(Rect2i(15,27,10,5))
+			_block(Rect2i(79,21,14,11))
+			_block(Rect2i(69,30,8,6))
+			_block(Rect2i(4,44,6,7))
+			_block(Rect2i(86,44,7,7))
+			_spot("pens","文具架",Vector2(474,140),Vector2(480,300),-18)
+			_spot("ji","纪云月",Vector2(733,334),Vector2(610,360),145)
+			_spot("aduo","阿朵",Vector2(184,355),Vector2(230,500),163)
+			_spot("door","去教室",Vector2(480,554),Vector2(480,520),43)
 		1:
 			foot = Vector2(140,500)
 			grid.fill_solid_region(Rect2i(6,30,84,25),false)
@@ -95,6 +98,14 @@ func enter(which: int) -> void:
 
 func set_goals(goals: Array) -> void:
 	highlight = goals
+	if room == 0:
+		var title := "找阿朵付钱" if checkout else "阿朵"
+		targets.aduo.label = title
+		controls.aduo.text = title
+		controls.aduo.size.x = 140 if checkout else 82
+		controls.aduo.position.x = 184-controls.aduo.size.x/2
+		controls.door.visible = "door" in goals
+		controls.pens.visible = "pens" in goals
 	for key in controls:
 		UI.dress(controls[key],key in goals)
 		controls[key].add_theme_font_size_override("font_size",16)
@@ -103,14 +114,18 @@ func set_goals(goals: Array) -> void:
 
 func frame_dialog(talking: bool) -> void:
 	# Lift the scene for low characters. Only the map moves, never the HUD.
-	var offset := clampf(foot.y-340.0,0.0,201.0) if talking else 0.0
+	if talking:
+		focus_view(clampf(foot.y-340.0,0.0,201.0))
+	else:
+		if lift_tween:
+			lift_tween.kill()
+		camera_lift = 0.0
+
+func focus_view(offset: float) -> void:
 	if lift_tween:
 		lift_tween.kill()
-	if talking:
-		lift_tween = create_tween()
-		lift_tween.tween_property(self,"camera_lift",offset,0.18).set_trans(Tween.TRANS_SINE)
-	else:
-		camera_lift = 0.0
+	lift_tween = create_tween()
+	lift_tween.tween_property(self,"camera_lift",offset,0.18).set_trans(Tween.TRANS_SINE)
 
 func enable(on: bool) -> void:
 	active = on
@@ -137,7 +152,7 @@ func approach(id: String) -> void:
 	if not active:
 		return
 	var point: Vector2 = targets[id].point
-	if foot.distance_to(point) <= 46:
+	if foot.distance_to(point) <= (10 if room == 0 else 46):
 		_arrive(id)
 		return
 	_walk(point,id)
@@ -152,7 +167,16 @@ func _gui_input(event: InputEvent) -> void:
 	if not active or not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
 		return
 	accept_event()
+	if room == 0:
+		if Rect2(38,263,294,152).has_point(event.position):
+			approach("aduo")
+			return
+		if controls.pens.visible and Rect2(295,72,239,119).has_point(event.position):
+			approach("pens")
+			return
 	for id in targets:
+		if not controls[id].visible:
+			continue
 		var anchor: Vector2 = targets[id].anchor
 		if Rect2(anchor-Vector2(50,92),Vector2(100,117)).has_point(event.position):
 			approach(id)
@@ -163,10 +187,16 @@ func _refresh_nearby() -> void:
 	var nearest := ""
 	var distance := 92.0
 	for id in targets:
+		if not controls[id].visible:
+			continue
 		var d := foot.distance_to(targets[id].point)
 		if d < distance:
 			distance = d
 			nearest = id
+	if room == 0 and active and highlight.size()==1 and not controls.pens.visible and highlight[0] in ["aduo","ji"]:
+		# After choosing a pencil or paying, E follows the only story marker.
+		if checkout or highlight[0]=="ji":
+			nearest = highlight[0]
 	if nearest != possible:
 		possible = nearest
 		nearby_changed.emit(nearest)
@@ -211,33 +241,54 @@ func _process(delta: float) -> void:
 		facing = (3 if diff.x>0 else 2) if absf(diff.x)>absf(diff.y) else (0 if diff.y>0 else 1)
 	_refresh_nearby()
 
-func _actor(tex: Texture2D, at: Vector2, row: int, frame := 0, scale_px := 4) -> void:
+func _actor(tex: Texture2D, at: Vector2, row: int, frame := 0) -> void:
 	var p := at.round()
 	draw_rect(Rect2(p-Vector2(30,5),Vector2(60,10)),Color("42271954"))
 	var bob := roundf(sin(clock*3+p.x)*1.4)
-	draw_texture_rect_region(tex,Rect2(p.x-8*scale_px,p.y-24*scale_px+bob,16*scale_px,24*scale_px),Rect2(16*frame,row*24,16,24))
+	draw_texture_rect_region(tex,Rect2(p.x-42,p.y-98+bob,84,98),GameManager.Student.region(row,frame))
 
 func _draw() -> void:
 	if room < 0:
 		return
 	draw_set_transform(Vector2(0,-roundf(camera_lift)))
-	draw_texture_rect(ART[room],Rect2(-160,-40,1280,720),false)
+	if room == 0:
+		if camera_lift > 0:
+			draw_rect(Rect2(0,600,960,ceilf(camera_lift)),Color("633e36"))
+		draw_texture_rect(ART[0],Rect2(0,0,960,600),false)
+	else:
+		draw_texture_rect(ART[room],Rect2(-160,-40,1280,720),false)
 	match room:
 		0:
-			for i in 5:
-				draw_texture_rect(ITEMS[i],Rect2(134+128*i,72,52,52),false)
-			_actor(ADUO,Vector2(340,371),0)
-			_actor(PEOPLE[4],Vector2(690,310),0 if lent else 2,0 if lent else int(clock*4)%4)
+			var font := get_theme_default_font()
+			Cast.draw(self,"阿朵",Vector2(184,348),112,Cast.HAPPY if possible=="aduo" else Cast.CALM,clock)
+			draw_texture_rect_region(ART[0],Rect2(39,324,291,33),Rect2(13,108,97,11))
+			draw_string(font,Vector2(128,386),"收 银 台",HORIZONTAL_ALIGNMENT_CENTER,119,19,UI.CREAM)
+			if checkout and active:
+				draw_rect(Rect2(38,322,294,88),Color("ffed91"),false,4)
+				var pulse := roundi(sin(clock*4)*4)
+				for k in 3:
+					var x := 367+30*k
+					var y := 389-29*k+pulse
+					draw_colored_polygon(PackedVector2Array([Vector2(x-12,y+12),Vector2(x-10,y-12),Vector2(x-4,y-12),Vector2(x-4,y-3),Vector2(x+7,y-14),Vector2(x+14,y-7),Vector2(x+3,y+4),Vector2(x+12,y+4),Vector2(x+12,y+10)]),UI.TEAL)
+			Cast.draw(self,"纪云月",Vector2(733,334),98,Cast.RELIEVED if lent else Cast.WORRIED,clock)
 			if lent:
-				draw_texture_rect(ITEMS[2],Rect2(626,246,37,37),false)
+				draw_texture_rect(ITEMS[2],Rect2(680,266,36,36),false)
 			else:
-				var y := 263+roundi(4*sin(clock*6))
-				draw_rect(Rect2(634,y,39,48),Color("6e4334"))
-				draw_rect(Rect2(638,y+5,31,39),Color("ce7649"))
-				draw_rect(Rect2(643,y+19,21,15),Color("ffbc69"))
-			draw_texture_rect_region(ART[0],Rect2(128,400,448,48),Rect2(72,110,112,12))
+				var y := 284+roundi(3*sin(clock*5))
+				# Handle, open zipper and front pocket of Ji's schoolbag.
+				draw_rect(Rect2(678,y-6,15,9),Color("653947"),false,3)
+				draw_rect(Rect2(667,y+3,39,42),Color("653947"))
+				draw_rect(Rect2(670,y,33,48),Color("653947"))
+				draw_rect(Rect2(670,y+6,33,36),Color("cd6645"))
+				draw_rect(Rect2(673,y+3,27,33),Color("f59851"))
+				draw_rect(Rect2(673,y+6,27,9),Color("653947"))
+				draw_rect(Rect2(676,y+6,21,3),Color("a7433e"))
+				draw_rect(Rect2(670,y+12,6,9),Color("ffeb97"))
+				draw_rect(Rect2(673,y+24,27,15),Color("984639"))
+				draw_rect(Rect2(676,y+24,21,12),Color("ffbd5f"))
+				draw_rect(Rect2(682,y+27,9,3),Color("fff5ca"))
 		1:
-			_actor(PEOPLE[3],Vector2(790,395),2)
+			Cast.draw(self,"陈宇",Vector2(790,395),98,Cast.THINKING,clock)
 			draw_rect(Rect2(140,232,62,42),Color("815235"))
 			draw_rect(Rect2(143,235,56,35),Color("f8edcb"))
 			draw_rect(Rect2(170,235,3,35),Color("b89461"))
@@ -249,16 +300,12 @@ func _draw() -> void:
 			for i in 3:
 				draw_rect(Rect2(326-i*16,335+i*24,408+i*32,24),Color("dbc8a9"))
 				draw_rect(Rect2(326-i*16,353+i*24,408+i*32,7),Color("af9376"))
-			_actor(PEOPLE[1],Vector2(620,405),2 if reaction in [0,2] else 0)
-			# Shoes over the edge of the step.
-			for sx in [601,623]:
-				draw_rect(Rect2(sx,388,14,17),Color("614847"))
-				draw_rect(Rect2(sx-3,401,18,9),Color("382f3a"))
+			Cast.draw(self,"孙浩",Vector2(620,405),96,Cast.story_mood("孙浩",4,reaction),clock)
 			if reaction < 0:
 				draw_string(get_theme_default_font(),Vector2(655,313),"……",0,-1,22,Color("533b31"))
 	for i in range(0,route.size(),3):
 		draw_circle(route[i],3,Color("fff0ad"))
-	_actor(PEOPLE[0],foot,facing,int(clock*10)%4 if moving else 0)
+	_actor(GameManager.student_texture(),foot,facing,int(clock*10)%4 if moving else 0)
 	if active:
 		for id in highlight:
 			var tag: Button = controls[id]

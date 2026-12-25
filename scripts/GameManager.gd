@@ -29,6 +29,29 @@ const ASSESSMENT_PROGRESS_PATH := "user://assessment_progress.json"
 const ASSESSMENT_STORY_IDS := ["excursion", "teamwork", "moving", "festival", "birthday"]
 var assessment_origin := Vector2.INF
 const TRAINING_TITLES := ["校园日常", "家庭经历", "同伴矛盾", "关心他人", "社交选择"]
+const KEEPSAKES := ["暖心糖","妈妈的信","小模型","星空画","薄荷糖"]
+var display_slots: Array[int] = [-1,-1,-1,-1,-1]
+var campus_stars: Array[int] = []
+var campus_echoes: Dictionary = {}
+const Student = preload("res://scripts/StudentAvatar.gd")
+const FITTING_ROOM := "res://scenes/StudentRoom.tscn"
+var student: Dictionary = {}
+var _training_sprite: Texture2D
+const Friends = preload("res://scripts/PartnerData.gd")
+var friends := Friends.new()
+var partner_destination := -1
+var partner_save_path := ""
+signal partner_added(id: int)
+
+func meet_partner(id: int, path := "") -> void:
+	if is_training_mode() and friends.meet(id):
+		save_game(partner_save_path if path.is_empty() else path)
+		partner_added.emit(id)
+
+func remember_partner(key: String, path := "") -> void:
+	if is_training_mode() and friends.remember(key):
+		save_game(partner_save_path if path.is_empty() else path)
+
 var training_index := 0
 var training_stamps: Array[String] = []
 var selected_assessment_story := "excursion"
@@ -88,6 +111,28 @@ func set_experience_mode(mode: String) -> void:
 	experience_mode = mode
 	experience_mode_changed.emit(mode)
 
+
+func student_name(fallback := "你") -> String:
+	return student.get("name",fallback) if is_training_mode() else fallback
+
+func student_texture() -> Texture2D:
+	if not is_training_mode():
+		return preload("res://assets/characters/player.png")
+	if _training_sprite == null:
+		_training_sprite = Student.new().sheet(Student.DEFAULT if student.is_empty() else student)
+	return _training_sprite
+
+func register_student(data: Dictionary, path := "") -> bool:
+	var next := Student.restore(data,TRAINING_TITLES,training_stamps,campus_stars)
+	if not is_training_mode() or next.is_empty():
+		return false
+	var old := student
+	student = next
+	if not save_game(path):
+		student = old
+		return false
+	_training_sprite = null
+	return true
 
 func is_assessment_mode() -> bool:
 	return experience_mode == MODE_ASSESSMENT
@@ -190,12 +235,18 @@ func is_finale_available() -> bool:
 	return are_main_stories_completed()
 
 
-func save_game(path: String = "") -> void:
+func save_game(path: String = "") -> bool:
 	if path.is_empty():
 		path = SAVE_PATH
 	var config := ConfigFile.new()
 	config.set_value("progress", "version", SAVE_VERSION)
 	config.set_value("training_v2", "stamps", training_stamps)
+	config.set_value("training_v2","partners",friends.snapshot())
+	if not student.is_empty():
+		config.set_value("training_v2","student",student)
+	config.set_value("training_v2", "display", display_slots)
+	config.set_value("training_v2", "stars", campus_stars)
+	config.set_value("training_v2", "echoes", campus_echoes)
 	config.set_value("progress", "campus_opening_seen", opening_seen)
 	config.set_value("settings", "audio_enabled", audio_enabled)
 	for story_name in STORY_NAMES:
@@ -204,6 +255,7 @@ func save_game(path: String = "") -> void:
 	var error := config.save(path)
 	if error != OK:
 		push_error("存档失败，错误码: %s" % error)
+	return error == OK
 
 
 func save_reflection_record(record: Dictionary) -> bool:
@@ -277,9 +329,29 @@ func load_game(path: String = "") -> void:
 	var config := ConfigFile.new()
 	if config.load(path) != OK:
 		return
-	for title in TRAINING_TITLES:
-		if title in config.get_value("training_v2", "stamps", []):
-			training_stamps.append(title)
+	var saved_stamps = config.get_value("training_v2","stamps",[])
+	if saved_stamps is Array or saved_stamps is PackedStringArray:
+		for title in TRAINING_TITLES:
+			if title in saved_stamps:
+				training_stamps.append(title)
+	var slots = config.get_value("training_v2","display",[])
+	if slots is Array:
+		for j in mini(5,slots.size()):
+			var id = slots[j]
+			if id is int and id >= 0 and id < 5 and TRAINING_TITLES[id] in training_stamps and id not in display_slots:
+				display_slots[j] = id
+	var stars = config.get_value("training_v2","stars",[])
+	if stars is Array:
+		for id in [6,7,8]:
+			if id in stars:
+				campus_stars.append(id)
+	student = Student.restore(config.get_value("training_v2","student",{}),TRAINING_TITLES,training_stamps,campus_stars)
+	var echoes = config.get_value("training_v2","echoes",{})
+	if echoes is Dictionary:
+		for id in 5:
+			if TRAINING_TITLES[id] in training_stamps and echoes.get(id) is String:
+				campus_echoes[id] = echoes[id].left(72)
+	friends.restore(config.get_value("training_v2","partners",{}),training_stamps,TRAINING_TITLES,campus_echoes,campus_stars)
 	opening_seen = bool(config.get_value("progress", "campus_opening_seen", false))
 	audio_enabled = bool(config.get_value("settings", "audio_enabled", true))
 	for story_name in STORY_NAMES:
@@ -297,7 +369,14 @@ func load_game(path: String = "") -> void:
 
 
 func _reset_runtime_state() -> void:
+	friends = Friends.new()
+	partner_destination = -1
+	student = {}
+	_training_sprite = null
 	training_stamps.clear()
+	display_slots.fill(-1)
+	campus_stars.clear()
+	campus_echoes.clear()
 	training_index = 0
 	opening_seen = false
 	audio_enabled = true

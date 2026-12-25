@@ -1,5 +1,7 @@
 extends Node2D
 
+const Cast = preload("res://scripts/SchoolCast.gd")
+
 ## Closing-time scene: no choices, no save writes, only the shop going dark.
 ## The player advances one beat at a time and the scene returns to the menu itself.
 
@@ -101,7 +103,10 @@ func _show_beat(beat: Dictionary) -> void:
 		if not ADUO_MOODS.has(mood):
 			mood = "neutral"
 		var portrait_path := "res://assets/portraits/aduo_%s.png" % mood
-		_portrait.texture = load(portrait_path) if ResourceLoader.exists(portrait_path) else null
+		if GameManager.is_training_mode():
+			_portrait.texture = Cast.bust("阿朵",Cast.MOODS.get(mood,Cast.CALM))
+		else:
+			_portrait.texture = load(portrait_path) if ResourceLoader.exists(portrait_path) else null
 		_portrait.visible = _portrait.texture != null
 	else:
 		_portrait.visible = false

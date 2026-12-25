@@ -67,7 +67,7 @@ func _layout_frame() -> void:
 	_frame.position = (size - ART_SIZE * zoom) / 2.0
 
 func _play_intro() -> void:
-	_caption.text = "你好呀，小朋友！欢迎来到海城花园路明珠小学！"
+	_caption.text = "你好呀，%s！欢迎来到海城花园路明珠小学！" % GameManager.student_name("小朋友")
 	var pan := create_tween()
 	pan.tween_property(_panorama, "position:x", -1920.0, 4.0).set_trans(Tween.TRANS_SINE)
 	await get_tree().create_timer(2.0).timeout

@@ -7,240 +7,240 @@
   "reflection_prompt": "听见妈妈的想法后，再回头看看那张纸条，你现在有什么感受？",
   "ending": "放学啦。这把钥匙，交给你。别怕，心灵便利店一直都在——就在你心里。",
   "nodes": {
-    "m1": {
-      "speaker": "阿朵",
-      "mood": "neutral",
-      "text": "阿朵把两张信纸放在柜台上：一张写给妈妈，一张留给她回话。先别急着写。想起手账本被扔掉的那一刻，你是什么感觉？",
-      "choices": [
-        {
-          "text": "无所谓，那个本子没什么特别的",
-          "next": "m1_a",
-          "score": 0,
-          "dimension": "emotion_recognition"
-        },
-        {
-          "text": "特别生气，觉得妈妈不尊重我",
-          "next": "m1_b",
-          "score": 1,
-          "dimension": "emotion_recognition"
-        },
-        {
-          "text": "又生气又委屈，那是我每天记录开心事的地方",
-          "next": "m1_c",
-          "score": 2,
-          "dimension": "emotion_recognition"
-        }
-      ]
-    },
-    "m1_a": {
-      "speaker": "阿朵",
-      "mood": "neutral",
-      "text": "你说只是一本本子，手指却不自觉攥紧了。\n\n{{aduo}}\n\n内心独白：只是一本本子，可我为什么有点难受？",
-      "next": "m2",
-      "feedback_base": "你刚才说这句话时，胸口是不是有点闷？"
-    },
-    "m1_b": {
-      "speaker": "阿朵",
-      "mood": "sad",
-      "text": "你咬着嘴唇，想起妈妈把本子扔掉的样子。\n\n{{aduo}}\n\n内心独白：那是我的东西，我真的很生气。",
-      "next": "m2",
-      "feedback_base": "你很生气，觉得自己的东西没被尊重。那种感觉确实难受。"
-    },
-    "m1_c": {
-      "speaker": "阿朵",
-      "mood": "sad",
-      "text": "你想起本子里的合照和银杏叶，眼眶有些热。\n\n{{aduo}}\n\n内心独白：胸口像压了块石头，眼睛也发热。",
-      "next": "m2",
-      "feedback_base": "你又生气又委屈，因为那里装着你的开心，她却没有先问你。"
-    },
-    "m2": {
-      "speaker": "阿朵",
-      "mood": "neutral",
-      "text": "阿朵说，等你和妈妈都消气了，再把话写下来。走在回家的路上，你想怎么处理那两张信纸？",
-      "choices": [
-        {
-          "text": "觉得没用，把信纸塞进书包不再管",
-          "next": "m2_a",
-          "score": 0,
-          "dimension": "emotion_regulation"
-        },
-        {
-          "text": "先收好，等两个人都冷静下来再写",
-          "next": "m2_b",
-          "score": 2,
-          "dimension": "emotion_regulation"
-        },
-        {
-          "text": "回家马上写信给妈妈",
-          "next": "m2_c",
-          "score": 1,
-          "dimension": "emotion_regulation"
-        }
-      ]
-    },
-    "m2_a": {
-      "speaker": "阿朵",
-      "mood": "neutral",
-      "text": "你把信纸塞进书包最底层。\n\n{{aduo}}\n\n内心独白：我还是有点失望，先把书包收好吧。",
-      "next": "m3",
-      "feedback_base": "现在觉得没用也没关系。你可以给自己一点时间，再决定要不要试试。"
-    },
-    "m2_b": {
-      "speaker": "阿朵",
-      "mood": "happy",
-      "text": "你把信纸折好，放进书包内侧，深吸一口气。\n\n{{aduo}}\n\n内心独白：等心里那股火小一点，也许我们能好好说说。",
-      "next": "m3",
-      "feedback_base": "你给自己和妈妈都留了些时间。"
-    },
-    "m2_c": {
-      "speaker": "阿朵",
-      "mood": "neutral",
-      "text": "笔尖碰到纸时，你的手还在抖。\n\n{{aduo}}\n\n内心独白：我很着急，也还有点生气。",
-      "next": "m3",
-      "feedback_base": "你很想让妈妈马上知道你的想法。要不要等手不抖了，再看看想写什么？"
-    },
-    "m3": {
-      "speaker": "阿朵",
-      "mood": "neutral",
-      "text": "几天后，你和妈妈都冷静了一些。你拿起第一张信纸，想写什么放到妈妈枕头底下？",
-      "choices": [
-        {
-          "text": "你扔了我的本子，我恨你！",
-          "next": "m3_a",
-          "score": 0,
-          "dimension": "emotion_expression"
-        },
-        {
-          "text": "什么都不写，放一张空白纸条",
-          "next": "m3_b",
-          "score": 1,
-          "dimension": "emotion_expression"
-        },
-        {
-          "text": "写下本子对我的意义，也说出希望妈妈听听我的想法",
-          "next": "m3_c",
-          "score": 2,
-          "dimension": "emotion_expression"
-        }
-      ]
-    },
-    "m3_a": {
-      "speaker": "阿朵",
-      "mood": "sad",
-      "text": "你写下“我恨你”，看着纸上的字，心里又有些堵。\n\n{{aduo}}\n\n内心独白：我很生气，也怕她看到后更生气。",
-      "next": "m4",
-      "feedback_base": "你把生气写出来了。写完之后，心里是什么感觉？"
-    },
-    "m3_b": {
-      "speaker": "阿朵",
-      "mood": "neutral",
-      "text": "你握着笔想了很久，最后把空白的纸折好。\n\n{{aduo}}\n\n内心独白：我想让她懂，却还找不到话。",
-      "next": "m4",
-      "feedback_base": "现在不知道怎么说，也没关系。你可以先想想最想让她知道的感受。"
-    },
-    "m3_c": {
-      "speaker": "阿朵",
-      "mood": "happy",
-      "text": "你写道：“妈妈，我很难过。那个本子记着我的开心事。我知道你担心学习，也希望你听听我的想法。”\n\n{{aduo}}\n\n内心独白：手还有点抖，可心里轻了一些。",
-      "next": "m4",
-      "feedback_base": "你把那件事和自己的感受都说出来了。"
-    },
-    "m4": {
-      "speaker": "阿朵",
-      "mood": "neutral",
-      "text": "第二天早上，妈妈照常叫你起床、做早餐，却没有提纸条。你会怎么想？",
-      "choices": [
-        {
-          "text": "有点失望，但我已经说出了想法，先等等",
-          "next": "m4_a",
-          "score": 2,
-          "dimension": "emotion_regulation"
-        },
-        {
-          "text": "她根本不在乎我，把纸条拿回来撕掉",
-          "next": "m4_b",
-          "score": 0,
-          "dimension": "emotion_regulation"
-        },
-        {
-          "text": "很生气，跑去问她到底看了没有",
-          "next": "m4_c",
-          "score": 1,
-          "dimension": "emotion_regulation"
-        }
-      ]
-    },
-    "m4_a": {
-      "speaker": "阿朵",
-      "mood": "neutral",
-      "text": "你背起书包出了门，心里有点空落落的。\n\n{{aduo}}\n\n内心独白：她还没回我，我有些难过。",
-      "next": "m5",
-      "feedback_base": "没有得到期待的回应，会失望的。你已经说出了自己的感受。"
-    },
-    "m4_b": {
-      "speaker": "阿朵",
-      "mood": "sad",
-      "text": "你把纸条撕掉，关上门，胸口更堵了。\n\n{{aduo}}\n\n内心独白：我很生气，也很想被她看见。",
-      "next": "m5",
-      "feedback_base": "被忽视的感觉很难受。先在这里待一会儿，好吗？"
-    },
-    "m4_c": {
-      "speaker": "阿朵",
-      "mood": "neutral",
-      "text": "你问妈妈看了没有。她愣了一下，说“看了”，却没有继续说。\n\n{{aduo}}\n\n内心独白：我还在生气，也有点疑惑。",
-      "next": "m5",
-      "feedback_base": "她没有马上回应。你觉得她当时可能在想什么？"
-    },
-    "m5": {
-      "speaker": "阿朵",
-      "mood": "neutral",
-      "text": "第三天放学，你在书包里摸到妈妈的纸条：“宝贝，对不起。周末我们一起去买新手账本。”这时你心里是什么感觉？",
-      "choices": [
-        {
-          "text": "很开心，觉得妈妈终于理解我了",
-          "next": "m5_a",
-          "score": 2,
-          "dimension": "emotion_recognition"
-        },
-        {
-          "text": "有些暖，也仍然为旧本子难过",
-          "next": "m5_b",
-          "score": 1,
-          "dimension": "emotion_recognition"
-        },
-        {
-          "text": "有点得意，觉得这次是我赢了",
-          "next": "m5_c",
-          "score": 0,
-          "dimension": "emotion_recognition"
-        }
-      ]
-    },
-    "m5_a": {
-      "speaker": "阿朵",
-      "mood": "happy",
-      "text": "你捏着纸条，忍不住笑了。\n\n{{aduo}}\n\n内心独白：鼻子有点酸，胸口那块石头轻了一些。",
-      "next": "end",
-      "feedback_base": "被听见了，心里是不是松了一点？"
-    },
-    "m5_b": {
-      "speaker": "阿朵",
-      "mood": "sad",
-      "text": "你看着纸条，心里暖暖的，却还记挂着回不来的旧本子。\n\n{{aduo}}\n\n内心独白：我还是难过，但没有之前那么堵了。",
-      "next": "end",
-      "feedback_base": "开心和委屈可以一起存在。修复也许需要慢慢来。"
-    },
-    "m5_c": {
-      "speaker": "阿朵",
-      "mood": "neutral",
-      "text": "你笑了，却发现心里并没有想象中那么轻松。\n\n{{aduo}}\n\n内心独白：我有点得意，也还在想那个本子。",
-      "next": "end",
-      "feedback_base": "你说自己赢了。现在心里更像开心，还是仍有些委屈？"
-    },
-    "end": {
-      "speaker": "",
-      "mood": "neutral",
-      "text": "你把妈妈的纸条轻轻折好，放进书包。"
-    }
+	"m1": {
+	  "speaker": "阿朵",
+	  "mood": "neutral",
+	  "text": "阿朵把两张信纸放在柜台上：一张写给妈妈，一张留给她回话。先别急着写。想起手账本被扔掉的那一刻，你是什么感觉？",
+	  "choices": [
+		{
+		  "text": "无所谓，那个本子没什么特别的",
+		  "next": "m1_a",
+		  "score": 0,
+		  "dimension": "emotion_recognition"
+		},
+		{
+		  "text": "特别生气，觉得妈妈不尊重我",
+		  "next": "m1_b",
+		  "score": 1,
+		  "dimension": "emotion_recognition"
+		},
+		{
+		  "text": "又生气又委屈，那是我每天记录开心事的地方",
+		  "next": "m1_c",
+		  "score": 2,
+		  "dimension": "emotion_recognition"
+		}
+	  ]
+	},
+	"m1_a": {
+	  "speaker": "阿朵",
+	  "mood": "neutral",
+	  "text": "你说只是一本本子，手指却不自觉攥紧了。\n\n{{aduo}}\n\n内心独白：只是一本本子，可我为什么有点难受？",
+	  "next": "m2",
+	  "feedback_base": "你刚才说这句话时，胸口是不是有点闷？"
+	},
+	"m1_b": {
+	  "speaker": "阿朵",
+	  "mood": "sad",
+	  "text": "你咬着嘴唇，想起妈妈把本子扔掉的样子。\n\n{{aduo}}\n\n内心独白：那是我的东西，我真的很生气。",
+	  "next": "m2",
+	  "feedback_base": "你很生气，觉得自己的东西没被尊重。那种感觉确实难受。"
+	},
+	"m1_c": {
+	  "speaker": "阿朵",
+	  "mood": "sad",
+	  "text": "你想起本子里的合照和银杏叶，眼眶有些热。\n\n{{aduo}}\n\n内心独白：胸口像压了块石头，眼睛也发热。",
+	  "next": "m2",
+	  "feedback_base": "你又生气又委屈，因为那里装着你的开心，她却没有先问你。"
+	},
+	"m2": {
+	  "speaker": "阿朵",
+	  "mood": "neutral",
+	  "text": "阿朵说，等你和妈妈都消气了，再把话写下来。走在回家的路上，你想怎么处理那两张信纸？",
+	  "choices": [
+		{
+		  "text": "觉得没用，把信纸塞进书包不再管",
+		  "next": "m2_a",
+		  "score": 0,
+		  "dimension": "emotion_regulation"
+		},
+		{
+		  "text": "先收好，等两个人都冷静下来再写",
+		  "next": "m2_b",
+		  "score": 2,
+		  "dimension": "emotion_regulation"
+		},
+		{
+		  "text": "回家马上写信给妈妈",
+		  "next": "m2_c",
+		  "score": 1,
+		  "dimension": "emotion_regulation"
+		}
+	  ]
+	},
+	"m2_a": {
+	  "speaker": "阿朵",
+	  "mood": "neutral",
+	  "text": "你把信纸塞进书包最底层。\n\n{{aduo}}\n\n内心独白：我还是有点失望，先把书包收好吧。",
+	  "next": "m3",
+	  "feedback_base": "现在觉得没用也没关系。你可以给自己一点时间，再决定要不要试试。"
+	},
+	"m2_b": {
+	  "speaker": "阿朵",
+	  "mood": "happy",
+	  "text": "你把信纸折好，放进书包内侧，深吸一口气。\n\n{{aduo}}\n\n内心独白：等心里那股火小一点，也许我们能好好说说。",
+	  "next": "m3",
+	  "feedback_base": "你给自己和妈妈都留了些时间。"
+	},
+	"m2_c": {
+	  "speaker": "阿朵",
+	  "mood": "neutral",
+	  "text": "笔尖碰到纸时，你的手还在抖。\n\n{{aduo}}\n\n内心独白：我很着急，也还有点生气。",
+	  "next": "m3",
+	  "feedback_base": "你很想让妈妈马上知道你的想法。要不要等手不抖了，再看看想写什么？"
+	},
+	"m3": {
+	  "speaker": "阿朵",
+	  "mood": "neutral",
+	  "text": "几天后，你和妈妈都冷静了一些。你拿起第一张信纸，想写什么放到妈妈枕头底下？",
+	  "choices": [
+		{
+		  "text": "你扔了我的本子，我恨你！",
+		  "next": "m3_a",
+		  "score": 0,
+		  "dimension": "emotion_expression"
+		},
+		{
+		  "text": "什么都不写，放一张空白纸条",
+		  "next": "m3_b",
+		  "score": 1,
+		  "dimension": "emotion_expression"
+		},
+		{
+		  "text": "写下本子对我的意义，也说出希望妈妈听听我的想法",
+		  "next": "m3_c",
+		  "score": 2,
+		  "dimension": "emotion_expression"
+		}
+	  ]
+	},
+	"m3_a": {
+	  "speaker": "阿朵",
+	  "mood": "sad",
+	  "text": "你写下“我恨你”，看着纸上的字，心里又有些堵。\n\n{{aduo}}\n\n内心独白：我很生气，也怕她看到后更生气。",
+	  "next": "m4",
+	  "feedback_base": "你把生气写出来了。写完之后，心里是什么感觉？"
+	},
+	"m3_b": {
+	  "speaker": "阿朵",
+	  "mood": "neutral",
+	  "text": "你握着笔想了很久，最后把空白的纸折好。\n\n{{aduo}}\n\n内心独白：我想让她懂，却还找不到话。",
+	  "next": "m4",
+	  "feedback_base": "现在不知道怎么说，也没关系。你可以先想想最想让她知道的感受。"
+	},
+	"m3_c": {
+	  "speaker": "阿朵",
+	  "mood": "happy",
+	  "text": "你写道：“妈妈，我很难过。那个本子记着我的开心事。我知道你担心学习，也希望你听听我的想法。”\n\n{{aduo}}\n\n内心独白：手还有点抖，可心里轻了一些。",
+	  "next": "m4",
+	  "feedback_base": "你把那件事和自己的感受都说出来了。"
+	},
+	"m4": {
+	  "speaker": "阿朵",
+	  "mood": "neutral",
+	  "text": "第二天早上，妈妈照常叫你起床、做早餐，却没有提纸条。你会怎么想？",
+	  "choices": [
+		{
+		  "text": "有点失望，但我已经说出了想法，先等等",
+		  "next": "m4_a",
+		  "score": 2,
+		  "dimension": "emotion_regulation"
+		},
+		{
+		  "text": "她根本不在乎我，把纸条拿回来撕掉",
+		  "next": "m4_b",
+		  "score": 0,
+		  "dimension": "emotion_regulation"
+		},
+		{
+		  "text": "很生气，跑去问她到底看了没有",
+		  "next": "m4_c",
+		  "score": 1,
+		  "dimension": "emotion_regulation"
+		}
+	  ]
+	},
+	"m4_a": {
+	  "speaker": "阿朵",
+	  "mood": "neutral",
+	  "text": "你背起书包出了门，心里有点空落落的。\n\n{{aduo}}\n\n内心独白：她还没回我，我有些难过。",
+	  "next": "m5",
+	  "feedback_base": "没有得到期待的回应，会失望的。你已经说出了自己的感受。"
+	},
+	"m4_b": {
+	  "speaker": "阿朵",
+	  "mood": "sad",
+	  "text": "你把纸条撕掉，关上门，胸口更堵了。\n\n{{aduo}}\n\n内心独白：我很生气，也很想被她看见。",
+	  "next": "m5",
+	  "feedback_base": "被忽视的感觉很难受。先在这里待一会儿，好吗？"
+	},
+	"m4_c": {
+	  "speaker": "阿朵",
+	  "mood": "neutral",
+	  "text": "你问妈妈看了没有。她愣了一下，说“看了”，却没有继续说。\n\n{{aduo}}\n\n内心独白：我还在生气，也有点疑惑。",
+	  "next": "m5",
+	  "feedback_base": "她没有马上回应。你觉得她当时可能在想什么？"
+	},
+	"m5": {
+	  "speaker": "阿朵",
+	  "mood": "neutral",
+	  "text": "第三天放学，你在书包里摸到妈妈的纸条：“宝贝，对不起。周末我们一起去买新手账本。”这时你心里是什么感觉？",
+	  "choices": [
+		{
+		  "text": "很开心，觉得妈妈终于理解我了",
+		  "next": "m5_a",
+		  "score": 2,
+		  "dimension": "emotion_recognition"
+		},
+		{
+		  "text": "有些暖，也仍然为旧本子难过",
+		  "next": "m5_b",
+		  "score": 1,
+		  "dimension": "emotion_recognition"
+		},
+		{
+		  "text": "有点得意，觉得这次是我赢了",
+		  "next": "m5_c",
+		  "score": 0,
+		  "dimension": "emotion_recognition"
+		}
+	  ]
+	},
+	"m5_a": {
+	  "speaker": "阿朵",
+	  "mood": "happy",
+	  "text": "你捏着纸条，忍不住笑了。\n\n{{aduo}}\n\n内心独白：鼻子有点酸，胸口那块石头轻了一些。",
+	  "next": "end",
+	  "feedback_base": "被听见了，心里是不是松了一点？"
+	},
+	"m5_b": {
+	  "speaker": "阿朵",
+	  "mood": "sad",
+	  "text": "你看着纸条，心里暖暖的，却还记挂着回不来的旧本子。\n\n{{aduo}}\n\n内心独白：我还是难过，但没有之前那么堵了。",
+	  "next": "end",
+	  "feedback_base": "开心和委屈可以一起存在。修复也许需要慢慢来。"
+	},
+	"m5_c": {
+	  "speaker": "阿朵",
+	  "mood": "neutral",
+	  "text": "你笑了，却发现心里并没有想象中那么轻松。\n\n{{aduo}}\n\n内心独白：我有点得意，也还在想那个本子。",
+	  "next": "end",
+	  "feedback_base": "你说自己赢了。现在心里更像开心，还是仍有些委屈？"
+	},
+	"end": {
+	  "speaker": "",
+	  "mood": "neutral",
+	  "text": "你把妈妈的纸条轻轻折好，放进书包。"
+	}
   }
 }

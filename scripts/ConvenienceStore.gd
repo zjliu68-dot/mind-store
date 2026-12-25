@@ -1,5 +1,7 @@
 extends Node2D
 
+const Cast = preload("res://scripts/SchoolCast.gd")
+
 const JOURNEY := "res://scenes/TrainingJourney.tscn"
 const FINALE_SCENE := "res://scenes/Finale.tscn"
 const ASSESSMENT_SCENE := "res://scenes/AssessmentFull.tscn"
@@ -14,12 +16,32 @@ const HALO_ALPHA_READY := 0.78
 const HALO_ALPHA_DONE := 0.30
 
 var _talking_to_aduo := false
+var _aduo_clock := 0.0
+var _host: Sprite2D
 var _interactables: Array[InteractableArea] = []
 var _active_interactable: InteractableArea
 
 
 func _ready() -> void:
 	_update_mode_chrome()
+	if GameManager.is_training_mode():
+		$Player/Sprite2D.texture = GameManager.student_texture()
+		$Player/Sprite2D.scale = Vector2(1.5,1.5)
+		$Player/Sprite2D.offset = Vector2(0,-24)
+		_host = $Aduo/Sprite2D
+		_host.texture = Cast.SHEET
+		_host.hframes = 16
+		_host.vframes = Cast.CAST.size()
+		_host.scale = Vector2(1.75,1.75)
+		_host.offset = Vector2(0,-23)
+		$Aduo/Label.add_theme_constant_override("outline_size",4)
+		$Aduo/Label.add_theme_color_override("font_outline_color",Color("472f38"))
+		add_child(preload("res://scripts/TrainingShelf.gd").new())
+		var book := preload("res://scripts/PartnerBook.gd").new()
+		book.attach(self,Vector2(803,139),_can_read,_find_partner)
+		GameManager.remember_partner("shop")
+		if not GameManager.student.is_empty():
+			book.welcome()
 	if not GameManager.pending_settlement_text.is_empty():
 		var ui := InnerMonologueUI.new()
 		add_child(ui)
@@ -43,7 +65,12 @@ func _ready() -> void:
 	_refresh_active_interactable()
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	if _host:
+		_aduo_clock += delta
+		var greeting := _talking_to_aduo or _active_interactable == $Aduo
+		_host.frame = Cast.frame(0,Cast.HAPPY if greeting else Cast.CALM,_aduo_clock)
+		_host.offset.y = -23 + roundf(sin(_aduo_clock*2.6))
 	if GameManager.is_input_locked or DialogueManager.is_active():
 		_clear_active_interactable()
 		return
@@ -72,6 +99,9 @@ func _update_mode_chrome() -> void:
 	var title := get_node_or_null("Title") as Label
 	if title:
 		title.text = "心灵便利店 · %s" % GameManager.get_experience_mode_label()
+		if GameManager.is_training_mode():
+			title.text += "     %s   ·   印章 %d / 5" % [GameManager.student_name("同学"),GameManager.training_stamps.size()]
+			$Help.text = "点击货架  /  方向键移动  E 互动"
 
 
 func _on_interaction_range_changed(_area: InteractableArea) -> void:
@@ -224,7 +254,9 @@ func _on_ado_interacted() -> void:
 	var layer := AduoDialogue.LAYER_CLOSING if remaining.is_empty() else AduoDialogue.LAYER_INTRO
 	var greeting := "五枚印章都齐了！陪我把店里的灯一盏盏关掉吧。"
 	if not remaining.is_empty():
-		greeting = "货架上有五件小物，走近按 E 就能打开一段经历。你已经收集了 %d 枚印章。要不要去看看《%s》？" % [GameManager.training_stamps.size(), remaining.front()]
+		greeting = "团团在店门口等你！点左下角打开校园故事地图，或靠近货架按 E。你有 %d 枚印章啦，要去看看《%s》吗？" % [GameManager.training_stamps.size(), remaining.front()]
+	if not GameManager.student.is_empty():
+		greeting = GameManager.student_name()+"，"+greeting
 	var dialogue := {"start":"welcome", "nodes":{"welcome":{"speaker":"阿朵","mood":"happy","text":greeting,"next":"bye"}, "bye":{"speaker":"阿朵","text":"准备好了，就出发吧。"}}}
 	_talking_to_aduo = true
 	DialogueManager.dialogue_finished.connect(_on_aduo_dialogue_finished.bind(layer), CONNECT_ONE_SHOT)
@@ -249,3 +281,14 @@ func _on_home_pressed() -> void:
 func _show_settlement_text(ui: InnerMonologueUI, text: String) -> void:
 	await ui.show_monologue(text)
 	GameManager.set_input_locked(false)
+
+
+func _can_read() -> bool:
+	return not GameManager.is_input_locked and not DialogueManager.is_active() and not get_node("TrainingShelf").shade
+
+func _find_partner(id: int) -> void:
+	if id == 5:
+		_on_ado_interacted()
+	else:
+		GameManager.partner_destination = id
+		get_node("TrainingShelf")._campus()
