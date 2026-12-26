@@ -1,0 +1,285 @@
+[gd_scene load_steps=20 format=3]
+
+[ext_resource type="Script" path="res://shared/scripts/ConvenienceStore.gd" id="1_store"]
+[ext_resource type="Script" path="res://shared/scripts/Player.gd" id="2_player"]
+[ext_resource type="Script" path="res://shared/scripts/InteractableArea.gd" id="3_area"]
+[ext_resource type="Script" path="res://shared/scripts/InteractionPromptUI.gd" id="4_ui"]
+[ext_resource type="Texture2D" path="res://assets/bg/store_interior.png" id="5_bg"]
+[ext_resource type="Texture2D" path="res://assets/characters/player.png" id="6_player"]
+[ext_resource type="Texture2D" path="res://assets/characters/aduo.png" id="7_aduo"]
+[ext_resource type="Texture2D" path="res://assets/props/candy_unlocked.png" id="8_candy"]
+[ext_resource type="Texture2D" path="res://assets/props/letter_unlocked.png" id="9_letter"]
+[ext_resource type="Texture2D" path="res://assets/props/water_unlocked.png" id="10_water"]
+[ext_resource type="Texture2D" path="res://assets/props/pen_unlocked.png" id="11_pen"]
+[ext_resource type="Texture2D" path="res://assets/props/mint_unlocked.png" id="12_mint"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape_player"]
+size = Vector2(24, 24)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape_counter"]
+size = Vector2(333, 27)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape_cooler"]
+size = Vector2(156, 123)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape_crate"]
+size = Vector2(30, 36)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape_small_shelf"]
+size = Vector2(39, 36)
+
+[sub_resource type="CircleShape2D" id="CircleShape_interaction"]
+radius = 115.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape_aduo"]
+size = Vector2(36, 20)
+
+[node name="ConvenienceStore" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1_store")
+
+[node name="Background" type="ColorRect" parent="."]
+offset_right = 960.0
+offset_bottom = 600.0
+color = Color(0.08, 0.12, 0.14, 1)
+mouse_filter = 2
+
+[node name="StoreArt" type="TextureRect" parent="."]
+offset_top = 30.0
+offset_right = 960.0
+offset_bottom = 570.0
+texture = ExtResource("5_bg")
+expand_mode = 1
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="."]
+offset_left = 22.0
+offset_right = 500.0
+offset_bottom = 28.0
+theme_override_colors/font_color = Color(0.85, 0.93, 0.9, 1)
+theme_override_font_sizes/font_size = 17
+text = "心灵便利店"
+
+[node name="Help" type="Label" parent="."]
+offset_left = 650.0
+offset_right = 945.0
+offset_bottom = 28.0
+theme_override_colors/font_color = Color(0.62, 0.72, 0.72, 1)
+text = "WASD / 方向键移动  E 交互"
+
+[node name="HomeButton" type="Button" parent="."]
+offset_left = 535.0
+offset_top = 2.0
+offset_right = 635.0
+offset_bottom = 28.0
+text = "返回首页"
+
+[node name="Player" type="CharacterBody2D" parent="."]
+position = Vector2(480, 445)
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("2_player")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Player"]
+shape = SubResource("RectangleShape_player")
+
+[node name="Sprite2D" type="Sprite2D" parent="Player"]
+texture = ExtResource("6_player")
+hframes = 4
+vframes = 4
+offset = Vector2(0, -10)
+scale = Vector2(3, 3)
+
+[node name="WorldCollision" type="StaticBody2D" parent="."]
+collision_mask = 0
+
+[node name="Counter" type="CollisionShape2D" parent="WorldCollision"]
+position = Vector2(385.5, 382.5)
+shape = SubResource("RectangleShape_counter")
+
+[node name="Cooler" type="CollisionShape2D" parent="WorldCollision"]
+position = Vector2(726, 268.5)
+shape = SubResource("RectangleShape_cooler")
+
+[node name="LeftCrate" type="CollisionShape2D" parent="WorldCollision"]
+position = Vector2(235.5, 483)
+shape = SubResource("RectangleShape_crate")
+
+[node name="RightCrate" type="CollisionShape2D" parent="WorldCollision"]
+position = Vector2(721.5, 483)
+shape = SubResource("RectangleShape_crate")
+
+[node name="SmallShelf" type="CollisionShape2D" parent="WorldCollision"]
+position = Vector2(760.5, 435)
+shape = SubResource("RectangleShape_small_shelf")
+
+[node name="StoryProps" type="Node2D" parent="."]
+
+[node name="XuLeLe" type="Area2D" parent="StoryProps" groups=["story_prop"]]
+position = Vector2(240, 132)
+collision_layer = 0
+collision_mask = 2
+monitorable = true
+script = ExtResource("3_area")
+metadata/story_name = "许乐乐"
+
+[node name="Shape" type="CollisionShape2D" parent="StoryProps/XuLeLe"]
+shape = SubResource("CircleShape_interaction")
+
+[node name="Icon" type="Sprite2D" parent="StoryProps/XuLeLe"]
+texture = ExtResource("8_candy")
+scale = Vector2(3, 3)
+
+[node name="Label" type="Label" parent="StoryProps/XuLeLe"]
+offset_left = -45.0
+offset_top = 25.0
+offset_right = 45.0
+offset_bottom = 52.0
+theme_override_colors/font_color = Color(0.95, 0.8, 0.4, 1)
+text = "许乐乐"
+horizontal_alignment = 1
+
+[node name="FangYao" type="Area2D" parent="StoryProps" groups=["story_prop"]]
+position = Vector2(336, 132)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("3_area")
+metadata/story_name = "方瑶"
+
+[node name="Shape" type="CollisionShape2D" parent="StoryProps/FangYao"]
+shape = SubResource("CircleShape_interaction")
+
+[node name="Icon" type="Sprite2D" parent="StoryProps/FangYao"]
+texture = ExtResource("9_letter")
+scale = Vector2(3, 3)
+
+[node name="Label" type="Label" parent="StoryProps/FangYao"]
+offset_left = -45.0
+offset_top = 25.0
+offset_right = 45.0
+offset_bottom = 52.0
+text = "方瑶"
+horizontal_alignment = 1
+
+[node name="SunHao" type="Area2D" parent="StoryProps" groups=["story_prop"]]
+position = Vector2(432, 132)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("3_area")
+metadata/story_name = "孙浩"
+
+[node name="Shape" type="CollisionShape2D" parent="StoryProps/SunHao"]
+shape = SubResource("CircleShape_interaction")
+
+[node name="Icon" type="Sprite2D" parent="StoryProps/SunHao"]
+texture = ExtResource("10_water")
+scale = Vector2(3, 3)
+
+[node name="Label" type="Label" parent="StoryProps/SunHao"]
+offset_left = -45.0
+offset_top = 25.0
+offset_right = 45.0
+offset_bottom = 52.0
+text = "孙浩"
+horizontal_alignment = 1
+
+[node name="JiYunYue" type="Area2D" parent="StoryProps" groups=["story_prop"]]
+position = Vector2(528, 132)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("3_area")
+metadata/story_name = "纪云月"
+
+[node name="Shape" type="CollisionShape2D" parent="StoryProps/JiYunYue"]
+shape = SubResource("CircleShape_interaction")
+
+[node name="Icon" type="Sprite2D" parent="StoryProps/JiYunYue"]
+texture = ExtResource("11_pen")
+scale = Vector2(3, 3)
+
+[node name="Label" type="Label" parent="StoryProps/JiYunYue"]
+offset_left = -45.0
+offset_top = 25.0
+offset_right = 45.0
+offset_bottom = 52.0
+text = "纪云月"
+horizontal_alignment = 1
+
+[node name="WangYiNuo" type="Area2D" parent="StoryProps" groups=["story_prop"]]
+position = Vector2(624, 132)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("3_area")
+metadata/story_name = "王一诺"
+
+[node name="Shape" type="CollisionShape2D" parent="StoryProps/WangYiNuo"]
+shape = SubResource("CircleShape_interaction")
+
+[node name="Icon" type="Sprite2D" parent="StoryProps/WangYiNuo"]
+texture = ExtResource("12_mint")
+scale = Vector2(3, 3)
+
+[node name="Label" type="Label" parent="StoryProps/WangYiNuo"]
+offset_left = -45.0
+offset_top = 25.0
+offset_right = 45.0
+offset_bottom = 52.0
+text = "王一诺"
+horizontal_alignment = 1
+
+[node name="Aduo" type="Area2D" parent="." groups=["ado_npc"]]
+z_index = 345
+position = Vector2(390, 345)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("3_area")
+prompt_text = "按 E 与阿朵对话"
+
+[node name="Shape" type="CollisionShape2D" parent="Aduo"]
+shape = SubResource("CircleShape_interaction")
+
+[node name="FootCollision" type="StaticBody2D" parent="Aduo"]
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape2D" parent="Aduo/FootCollision"]
+position = Vector2(0, 8)
+shape = SubResource("RectangleShape_aduo")
+
+[node name="Sprite2D" type="Sprite2D" parent="Aduo"]
+texture = ExtResource("7_aduo")
+hframes = 4
+vframes = 4
+offset = Vector2(0, -10)
+scale = Vector2(3, 3)
+
+[node name="Label" type="Label" parent="Aduo"]
+offset_left = -42.0
+offset_top = 14.0
+offset_right = 42.0
+offset_bottom = 42.0
+theme_override_colors/font_color = Color(0.45, 0.9, 0.75, 1)
+text = "阿朵"
+horizontal_alignment = 1
+
+[node name="InteractionPromptUI" type="CanvasLayer" parent="."]
+script = ExtResource("4_ui")
+
+[node name="Panel" type="Panel" parent="InteractionPromptUI"]
+offset_left = 330.0
+offset_top = 530.0
+offset_right = 630.0
+offset_bottom = 575.0
+
+[node name="Label" type="Label" parent="InteractionPromptUI/Panel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.95, 0.95, 0.9, 1)
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "按 E 交互"
+
+[connection signal="pressed" from="HomeButton" to="." method="_on_home_pressed"]

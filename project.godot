@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="心灵便利店"
-run/main_scene="res://scenes/Home.tscn"
+run/main_scene="res://shared/scenes/Home.tscn"
 config/features=PackedStringArray("4.6")
 
 [audio]
@@ -20,10 +20,10 @@ driver/enable_input=true
 
 [autoload]
 
-GameManager="*res://scripts/GameManager.gd"
-DialogueManager="*res://scripts/DialogueManager.gd"
-AIManager="*res://scripts/AIManager.gd"
-ASRManager="*res://scripts/ASRManager.gd"
+GameManager="*res://shared/scripts/GameManager.gd"
+DialogueManager="*res://shared/scripts/DialogueManager.gd"
+AIManager="*res://shared/scripts/AIManager.gd"
+ASRManager="*res://shared/scripts/ASRManager.gd"
 
 [display]
 
