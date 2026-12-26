@@ -149,4 +149,4 @@ $env:ADO_ASR_LANGUAGE = "zh"
 
 ## 训练题库
 
-题库在 `data/training_scenarios.json`。每题包含唯一 `id`、`dimension`、`title`、`situation`、`goal` 和 `question`。当前按故事选项的最低平均分维度优先推送，练习中不会重复同一道题。离线模式下不会打开训练聊天。
+题库在 `training/data/training_scenarios.json`。每题包含唯一 `id`、`dimension`、`title`、`situation`、`goal` 和 `question`。当前按故事选项的最低平均分维度优先推送，练习中不会重复同一道题。离线模式下不会打开训练聊天。
