@@ -603,7 +603,8 @@ func _on_start_pressed() -> void:
 
 func _on_assessment_mode_pressed() -> void:
 	GameManager.set_experience_mode(GameManager.MODE_ASSESSMENT)
-	_show_page("topics")
+	GameManager.assessment_avatar = null
+	GameManager.change_scene_with_fade("res://assessment/scenes/Town.tscn")
 
 
 func _on_training_mode_pressed() -> void:

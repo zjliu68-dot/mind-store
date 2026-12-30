@@ -27,6 +27,8 @@ const REFLECTION_PATH := "user://reflection_records.json"
 const ASSESSMENT_PATH := "user://assessment_records.json"
 const ASSESSMENT_PROGRESS_PATH := "user://assessment_progress.json"
 const ASSESSMENT_STORY_IDS := ["excursion", "teamwork", "moving", "festival", "birthday"]
+var assessment_avatar: Texture2D
+var assessment_spawn := Vector2(480,314)
 var assessment_origin := Vector2.INF
 const TRAINING_TITLES := ["校园日常", "家庭经历", "同伴矛盾", "关心他人", "社交选择"]
 const KEEPSAKES := ["暖心糖","妈妈的信","小模型","星空画","薄荷糖"]
