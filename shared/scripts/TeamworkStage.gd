@@ -36,7 +36,13 @@ func _tag(label: String, center: Vector2) -> void:
 func _person(id: int, x: int, y: int, label: String, row := 0, raise_delay := -1.0) -> void:
 	var pos := Vector2(x,y)
 	draw_rect(Rect2(x+6,y+68,36,5),Color("60422555"))
-	draw_texture_rect_region(PUPILS[id],Rect2(pos,Vector2(48,72)),Rect2(0,row*24,16,24))
+	var actor: Texture2D = PUPILS[id]
+	if GameManager.is_assessment_mode() and GameManager.assessment_avatar:
+		if id == 0:
+			actor = GameManager.assessment_avatar
+		elif actor == GameManager.assessment_avatar:
+			actor = preload("res://assets/characters/xulele.png")
+	draw_texture_rect_region(actor,Rect2(pos,Vector2(48,72)),Rect2(0,row*24,16,24))
 	if raise_delay >= 0.0 and t >= raise_delay:
 		_raised_arm(id, pos, t - raise_delay)
 	if label != "":
@@ -67,7 +73,7 @@ func _pixel_arm_segment(start: Vector2, end: Vector2, color: Color) -> void:
 
 
 func _draw() -> void:
-	draw_texture_rect(ROOM,Rect2(0,-144,960,540),false)
+	draw_texture_rect(ROOM,Rect2(0,-132,960,540),false)
 	if beat <= 0:
 		_person(4,451,53,"")
 		_person(0,232,134,"你",1)

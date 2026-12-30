@@ -29,7 +29,8 @@ func _ready() -> void:
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_scene = TextureRect.new()
-	_scene.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_scene.size = Vector2(960,540)
+	_scene.position = Vector2(0,-126)
 	_scene.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_scene.stretch_mode = TextureRect.STRETCH_SCALE
 	_scene.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -45,7 +46,7 @@ func _ready() -> void:
 		actor.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		actor.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var atlas := AtlasTexture.new()
-		atlas.atlas = load(ACTORS[name]) as Texture2D
+		atlas.atlas = GameManager.assessment_avatar if name == "player" and GameManager.assessment_avatar else load(ACTORS[name]) as Texture2D
 		atlas.region = Rect2(0, 0, 16, 24)
 		actor.texture = atlas
 		add_child(actor)
@@ -135,12 +136,15 @@ func _walk(points: Dictionary, duration: float) -> void:
 func _set_scene(path: String) -> void:
 	_place = path
 	_time = 0
-	var crop := AtlasTexture.new()
-	crop.atlas = load(path)
-	crop.region = Rect2(0, 38, 320, 96)
-	_scene.texture = crop
+	_scene.texture = load(path)
 	_scene.queue_redraw()
 
+
+func end_imagination() -> void:
+	_beat_token += 1
+	_set_scene(MEETING)
+	for actor in _actors.values():
+		actor.show()
 
 func _imagine(token: int) -> void:
 	await get_tree().create_timer(0.7).timeout
@@ -173,7 +177,7 @@ func _process(delta: float) -> void:
 func _draw_weather() -> void:
 	if _place not in [BEACH,CAMP]:
 		return
-	_scene.draw_set_transform(Vector2(0,-38*size.y/96),0,size/Vector2(320,96))
+	_scene.draw_set_transform(Vector2.ZERO,0,Vector2(3,3))
 	if _place == BEACH:
 		for i in range(12):
 			var wave := _time*3+i*1.7

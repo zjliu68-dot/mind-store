@@ -63,10 +63,15 @@ func _tag(label: String,x: float,y: float,kind := "name") -> void:
 	preload("res://shared/scripts/StoryLabels.gd").paint(self,label,Vector2(x*3,y*3-5),kind)
 	draw_set_transform(Vector2.ZERO,0,Vector2(3,3))
 
+func _actor(id: int) -> Texture2D:
+	if id == 4 and GameManager.assessment_avatar == PEOPLE[4]:
+		return preload("res://assets/characters/xulele.png")
+	return GameManager.assessment_avatar if id == 0 and GameManager.assessment_avatar else PEOPLE[id]
+
 func _person(id: int,x: float,y: float,label := "",row := 0,walking := false) -> void:
 	var frame := int(t*8)%4 if walking else 0
 	_box(x-6,y-1,12,2,Color("52382244"))
-	draw_texture_rect_region(PEOPLE[id],Rect2(roundf(x)-8,roundf(y)-24,16,24),Rect2(frame*16,row*24,16,24))
+	draw_texture_rect_region(_actor(id),Rect2(roundf(x)-8,roundf(y)-24,16,24),Rect2(frame*16,row*24,16,24))
 	if label != "":
 		_tag(label,x,y-26)
 
@@ -94,8 +99,26 @@ func _clothes(x: float,y: float) -> void:
 	_box(x+29,y,2,17,PAPER)
 	_box(x+26,y,8,3,PAPER)
 
+# The camera sees 240 x 150 source pixels. Keep the same floor level
+# under the actors and continue the road or tiled floor below the action.
+func _street() -> void:
+	draw_texture(SCHOOL,Vector2(0,-78))
+	_box(40,92,240,35,Color("938985"))
+	for x in range(46,280,42):
+		_box(x,109,22,2,PAPER)
+
+func _home() -> void:
+	draw_texture(HOME,Vector2(0,-80))
+	# Copy a clean pair of floor tiles, avoiding the packing box on the left.
+	for x in range(40,280,30):
+		for y in [90,120]:
+			draw_texture_rect_region(HOME,Rect2(x,y,30,30),Rect2(100,140,30,30))
+
 func _ride() -> void:
-	_box(0,0,320,74,Color("b4d5d7"))
+	_box(0,-30,320,160,Color("b4d5d7"))
+	_box(0,53,320,76,Color("888284"))
+	_box(0,96,320,32,Color("92ab77"))
+	_box(0,91,320,5,Color("e4d5bd"))
 	for i in range(8):
 		var x := 40+fposmod(i*40-t*6,320)-40
 		var y := 9+i%3*5
@@ -131,7 +154,7 @@ func _ride() -> void:
 	_box(116,13,55,2,Color("a9ccbf"))
 	_box(109,27,8,10,Color("76685c"))
 	_box(111,24,6,4,Color("76685c"))
-	draw_texture_rect_region(PEOPLE[0],Rect2(118,17,16,19),Rect2(0,48,16,19))
+	draw_texture_rect_region(_actor(0),Rect2(118,17,16,19),Rect2(0,48,16,19))
 	_box(135,20,9,16,Color("576268"))
 	for j in range(14):
 		_box(167-j,18+j,3,1,Color("bdd5d2"))
@@ -173,7 +196,7 @@ func _moving() -> void:
 		_ride()
 		return
 	if q in [4,5] and (q == 5 or t >= 1.8):
-		draw_texture(SCHOOL,Vector2(0,-84))
+		_street()
 		# Open hatch, packed trunk and bumper.
 		_box(162,15,83,51,Color("475963"))
 		_box(166,20,75,36,INK)
@@ -192,7 +215,10 @@ func _moving() -> void:
 		_picture(105+7*_progress(1.8),32)
 		_tag("搬家当天",0,0,"event")
 		return
-	draw_texture(SCHOOL if q == 4 else HOME,Vector2(0,-84 if q == 4 else -95))
+	if q == 4:
+		_street()
+	else:
+		_home()
 	_person(0,109,71,"你",3)
 	match q:
 		0,1:
@@ -243,7 +269,7 @@ func _chick(x: float,y: float,fall := false) -> void:
 
 func _festival() -> void:
 	if q <= 2:
-		draw_texture(CLASS,Vector2(0,-49))
+		draw_texture(CLASS,Vector2(0,-44))
 		_person(0,87,67,"你",3)
 		_person(3,225,66,"同伴",2)
 		if q:
@@ -261,10 +287,10 @@ func _festival() -> void:
 				_tag("动画角色",x+21,56)
 		return
 	if q == 3:
-		draw_texture(HALL,Vector2(0,-75))
+		draw_texture(HALL,Vector2(0,-44))
 		_person(0,173-24*_progress(),62,"你",2,t<1)
 		return
-	draw_texture_rect_region(HALL,Rect2(40,0,240,74),Rect2(100,46,120,37))
+	draw_texture_rect_region(HALL,Rect2(40,-24,240,150),Rect2(100,34,120,75))
 	if q == 7:
 		_person(0,139,55,"你",3)
 		_person(3,206-25*_progress(),55,"同伴",2,t<1)
@@ -299,16 +325,16 @@ func _festival() -> void:
 
 func _birthday() -> void:
 	if q <= 3:
-		draw_texture(DINNER,Vector2(0,-53))
+		draw_texture(DINNER,Vector2(0,-44))
 		for i in range(2):
 			var x := 142+i*36
-			draw_texture_rect_region(PEOPLE[4 if i == 0 else 2],Rect2(x-8,18,16,17),Rect2(0,0,16,17))
+			draw_texture_rect_region(_actor(4 if i == 0 else 2),Rect2(x-8,18,16,17),Rect2(0,0,16,17))
 			_tag("家人" if i == 0 else "家人",x,16)
 		_box(116,35,88,29,Color("c89c6e"))
 		for i in range(2):
 			var x := 106+i*108
 			var d := 1-i*2
-			draw_texture_rect_region(PEOPLE[i*3],Rect2(x-8,39,16,17),Rect2(0,72-i*24,16,17))
+			draw_texture_rect_region(_actor(i*3),Rect2(x-8,39,16,17),Rect2(0,72-i*24,16,17))
 			_box(x-6,55,13,3,Color("565268"))
 			_box(x+d*6-2,55,4,8,Color("565268"))
 			_box(x+d*7-2,62,5,2,INK)
@@ -330,13 +356,13 @@ func _birthday() -> void:
 		return
 	if q == 7:
 		if t < 1.8:
-			draw_texture(SCHOOL,Vector2(0,-86))
+			_street()
 			_person(0,90+74*_progress(0,1.8),63,"你",3,true)
 		else:
-			draw_texture(HOME,Vector2(0,-76))
+			_home()
 			_tag("想起搬家的事",0,0,"event")
 		return
-	draw_texture(SCHOOL,Vector2(0,-85))
+	_street()
 	if q == 4 and t<1.1:
 		_tag("第二天",0,0,"event")
 	var speaker := 1 if q == 5 else (3 if q == 6 else 2)
