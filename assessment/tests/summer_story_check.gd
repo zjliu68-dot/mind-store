@@ -47,6 +47,8 @@ func run():
 		for i in 6:
 			var deadline=Time.get_ticks_msec()+9000
 			while game.phase!="question":
+				if game.phase=="invite":
+					game.continue_story()
 				if Time.get_ticks_msec()>deadline:
 					print("FAIL ",game.phase,i)
 					quit(1)
@@ -65,13 +67,13 @@ func run():
 					click.pressed=false
 					root.push_input(click,true)
 					await process_frame
-					assert(game._option_scroll.scroll_vertical>0)
+					assert(game._option_scroll.scroll_vertical==0)
 					game._option_scroll.scroll_vertical=0
 				for step in 5:
 					press(KEY_DOWN)
 				await process_frame
 				assert(game._options.get_child(4).has_focus())
-				assert(game._option_scroll.scroll_vertical>0)
+				assert(game._option_scroll.scroll_vertical==0)
 				for step in 4:
 					press(KEY_UP)
 				assert(game._options.get_child(0).has_focus())
@@ -89,7 +91,12 @@ func run():
 			if c==0 and i==5:
 				await snap("03同行")
 			game.unlock=0
-			game._on_next_pressed()
+			if i in [1,5]:
+				while game.phase!="invite":
+					await process_frame
+				game.continue_story()
+			else:
+				game._on_next_pressed()
 			if i==0:
 				if c==0:
 					await snap("桌边")

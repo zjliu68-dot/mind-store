@@ -1,16 +1,11 @@
 extends Control
 
 const HOME_ART := preload("res://主界面/心境_首页_设计稿_v1.png")
-const TOPIC_ART := preload("res://主界面/心境_主题选择_设计稿_v2.png")
-const STORE_SCENE := "res://shared/scenes/Main.tscn"
 const ART_SIZE := Vector2(320, 180)
 
 var _frame: Control
 var _home: Control
-var _mode_select: Control
-var _topics: Control
 var _mine: Control
-var _topic_mode_label: Label
 var _record_list: VBoxContainer
 var _progress: Label
 var _current_page := "home"
@@ -76,21 +71,6 @@ func _build_menu() -> void:
 	_add_hotspot(_home, Rect2(36, 92, 113, 23), "开始游戏", _on_start_pressed)
 	_add_hotspot(_home, Rect2(36, 118, 113, 21), "我的", _on_mine_pressed)
 
-	_build_mode_page()
-
-	_topics = _make_page(TOPIC_ART)
-	_add_hotspot(_topics, Rect2(12, 7, 35, 20), "返回首页", _on_back_pressed)
-	_add_hotspot(_topics, Rect2(12, 28, 297, 81), "进入心灵便利店", _on_store_pressed)
-	var heading_cover := ColorRect.new()
-	heading_cover.position = Vector2(240, 8)
-	heading_cover.size = Vector2(72, 20)
-	heading_cover.color = Color("#101123")
-	heading_cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_topics.add_child(heading_cover)
-	_topic_mode_label = _make_label("", Vector2(190, 8), Vector2(116, 16), 8, Color("#f4eee4"))
-	_topic_mode_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_topics.add_child(_topic_mode_label)
-
 	_build_mine_page()
 
 	_offline_badge = _make_label("离线体验中 · 阿朵的 AI 对话已关闭", Vector2(8, 166), Vector2(304, 12), 8, Color("#f2a2bb"))
@@ -104,66 +84,6 @@ func _build_menu() -> void:
 	_reset_dialog.cancel_button_text = "取消"
 	_reset_dialog.confirmed.connect(_on_reset_confirmed)
 	add_child(_reset_dialog)
-
-
-func _build_mode_page() -> void:
-	_mode_select = Control.new()
-	_mode_select.size = ART_SIZE
-	_frame.add_child(_mode_select)
-	var shade := ColorRect.new()
-	shade.size = ART_SIZE
-	shade.color = Color(0.03, 0.04, 0.09, 0.92)
-	_mode_select.add_child(shade)
-	var panel := Panel.new()
-	panel.position = Vector2(34, 18)
-	panel.size = Vector2(252, 144)
-	var panel_style := StyleBoxFlat.new()
-	panel_style.bg_color = Color("#f4eee4")
-	panel_style.border_color = Color("#292125")
-	panel_style.set_border_width_all(1)
-	panel.add_theme_stylebox_override("panel", panel_style)
-	_mode_select.add_child(panel)
-	var title := _make_label("选择体验模式", Vector2(16, 10), Vector2(220, 19), 13, Color("#292125"))
-	panel.add_child(title)
-	var hint := _make_label("选择你想体验的模式", Vector2(16, 31), Vector2(220, 14), 8, Color("#655d57"))
-	panel.add_child(hint)
-	var assessment := Button.new()
-	assessment.text = "测评模式"
-	assessment.tooltip_text = ""
-	assessment.position = Vector2(16, 53)
-	assessment.size = Vector2(220, 22)
-	assessment.add_theme_font_size_override("font_size", 10)
-	assessment.pressed.connect(_on_assessment_mode_pressed)
-	panel.add_child(assessment)
-	var training := Button.new()
-	training.text = "训练模式"
-	training.tooltip_text = ""
-	training.position = Vector2(16, 85)
-	training.size = Vector2(220, 22)
-	training.add_theme_font_size_override("font_size", 10)
-	training.pressed.connect(_on_training_mode_pressed)
-	panel.add_child(training)
-	var back := Button.new()
-	back.text = "返回"
-	back.position = Vector2(16, 116)
-	back.size = Vector2(52, 18)
-	back.add_theme_font_size_override("font_size", 8)
-	back.pressed.connect(_on_back_pressed)
-	panel.add_child(back)
-	for mode_button in [assessment, training, back]:
-		for state in ["normal", "hover", "pressed", "focus"]:
-			var button_style := StyleBoxFlat.new()
-			button_style.bg_color = Color("#716e68") if state == "normal" else Color("#8a8175")
-			button_style.content_margin_left = 6
-			button_style.content_margin_right = 6
-			button_style.content_margin_top = 2
-			button_style.content_margin_bottom = 2
-			button_style.set_corner_radius_all(2)
-			mode_button.add_theme_stylebox_override(state, button_style)
-		mode_button.custom_minimum_size = Vector2.ZERO
-	assessment.size = Vector2(220, 22)
-	training.size = Vector2(220, 22)
-	back.size = Vector2(52, 18)
 
 
 func _make_page(art: Texture2D) -> Control:
@@ -547,18 +467,9 @@ func _layout_frame() -> void:
 func _show_page(page: String) -> void:
 	_current_page = page
 	_home.visible = page == "home"
-	_mode_select.visible = page == "mode"
-	_topics.visible = page == "topics"
 	_mine.visible = page == "mine"
-	if page == "topics":
-		_refresh_mode_badge()
 	if page == "mine":
 		_refresh_records()
-
-
-func _refresh_mode_badge() -> void:
-	if _topic_mode_label:
-		_topic_mode_label.text = GameManager.get_experience_mode_label()
 
 
 func _refresh_records() -> void:
@@ -598,18 +509,8 @@ func _on_start_pressed() -> void:
 	if not _can_start():
 		_api_gate.visible = true
 		return
-	_show_page("mode")
-
-
-func _on_assessment_mode_pressed() -> void:
 	GameManager.set_experience_mode(GameManager.MODE_ASSESSMENT)
-	GameManager.assessment_avatar = null
 	GameManager.change_scene_with_fade("res://assessment/scenes/Town.tscn")
-
-
-func _on_training_mode_pressed() -> void:
-	GameManager.set_experience_mode(GameManager.MODE_TRAINING)
-	_show_page("topics")
 
 
 func _on_mine_pressed() -> void:
@@ -618,16 +519,3 @@ func _on_mine_pressed() -> void:
 
 func _on_back_pressed() -> void:
 	_show_page("home")
-
-
-func _on_store_pressed() -> void:
-	if not _can_start():
-		_api_gate.visible = true
-		return
-	if GameManager.is_training_mode() and GameManager.student.is_empty():
-		GameManager.change_scene_with_fade(GameManager.FITTING_ROOM)
-		return
-	if GameManager.opening_seen:
-		GameManager.play_doorbell()
-	var destination := STORE_SCENE if GameManager.opening_seen else "res://shared/scenes/Opening.tscn"
-	GameManager.change_scene_with_fade(destination)

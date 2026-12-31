@@ -415,7 +415,7 @@ func line(id:int,words:String):
 	if actor and actor.pose=="":
 		actor.pose = "talk"
 	game.say(nameplate,words)
-	if location=="classroom":
+	if id<0 and location=="classroom":
 		game.layer.get_child(0).position.y = 52
 	await game.pause(clampf(words.length()*.115+.65,1.6,4.5))
 	game.clear_layer()
@@ -449,11 +449,11 @@ func respond(choice:int):
 			if choice in [1,4]:
 				game.hero.pose = "raise"
 				await line(-2,words)
-				await line(6,"好，我记下了。")
+				await reply_to(6,choice)
 			elif choice==2:
 				game.hero.pose = "raise"
 				await line(0,"需要帮手的话，我可以来。")
-				await line(6,"好，我记在协助这一栏。")
+				await reply_to(6,choice)
 			else:
 				await line(-2,words)
 			for pupil in [game.hero,people[7],people[9]]:
@@ -558,7 +558,7 @@ func finish():
 func reply_to(role:int,choice:int):
 	while game._prompt.text=="……" and !game._busy:
 		await game.pause(.1)
-	await line(role,game._prompt.text if game._prompt.text!="……" else game.memory.BEATS[game._items[game._index].id][choice+2][1])
+	await game.invite(role,game._prompt.text if game._prompt.text!="……" else game.memory.BEATS[game._items[game._index].id][choice+2][1])
 
 func album(card):
 	UI.keepsake(card,1)

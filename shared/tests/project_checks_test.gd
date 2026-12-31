@@ -85,7 +85,7 @@ func _test_assessment_pilot() -> void:
 		for item in items:
 			_check(item.get("options", []).size() == 5, "测评题应保留5个选项")
 			_check(item.get("scores", []).size() == 5, "测评题应保留5个对应分值")
-	_check(stories[0]["items"][0]["scores"] == [0, 3, 0, 5, 1], "Ex1评分表改变")
+	_check(stories[0]["items"][0]["scores"] == [0.0, 3.0, 0.0, 5.0, 1.0], "Ex1评分表改变")
 	_check(ResourceLoader.exists("res://assessment/scenes/AssessmentFull.tscn"), "完整测评场景缺失")
 
 
@@ -533,11 +533,7 @@ func _test_home_offline_gate() -> void:
 	_check(home._can_start(), "选择离线体验后应能开始")
 	_check(not home._api_gate.visible, "选择离线体验后面板应关闭")
 	_check(home._offline_badge.visible, "离线模式应有状态提示")
-	home._on_start_pressed()
-	_check(home._current_page == "mode", "离线模式下开始游戏应先进入模式选择页")
-	home._on_training_mode_pressed()
-	_check(GameManager.is_training_mode(), "选择训练模式后全局模式没有更新")
-	_check(home._current_page == "topics", "选择训练模式后应进入主题页")
+	_check(not home.has_method("_on_training_mode_pressed"), "首页不应有独立的训练入口")
 	home.queue_free()
 	await get_tree().process_frame
 	# The offline choice is remembered for the session, so returning Home should

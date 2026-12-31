@@ -11,7 +11,19 @@ var hero
 var layer: Control
 var action: Button
 var target := Vector2.ZERO
+const Layout = preload("res://assessment/scripts/StoryLayout.gd")
+const Chat = preload("res://assessment/scripts/StoryChat.gd")
+const Chart = preload("res://assessment/scripts/AbilityChart.gd")
+var clock_label:Label
+var begin_ms := -1
+var duration_ms := -1
 var phase := ""
+var chat
+var chart_view
+var action_event := {}
+var last_line := ""
+var offer_box:Control
+signal resumed_story
 var elapsed := 0.0
 var auto_walk := false
 var demo := false
@@ -36,12 +48,21 @@ func _ready():
 	_background = $Background
 	_background.texture = preload("res://assessment/art/court.png")
 	$Shade.hide()
+	_background.z_index = -6
 	_story_stage = Control.new()
+	_story_stage.z_index = -5
 	add_child(_story_stage)
 	_story_stage.draw.connect(weather)
 	layer = Control.new()
 	add_child(layer)
 	_build_ui()
+	_progress.reparent(panel,false)
+	_progress.add_theme_stylebox_override("normal",UI.box(UI.TEAL,UI.INK,2))
+	clock_label = UI.label(self,Rect2(126,12,82,34),"00:00",17,UI.PAPER)
+	clock_label.add_theme_stylebox_override("normal",UI.box(Color("243731dc"),UI.INK,0))
+	clock_label.visible = !demo
+	if !demo:
+		begin_ms = Time.get_ticks_msec()
 	_progress.hide()
 	_back.text = "重新开始" if demo else "回到小镇"
 	panel.hide()
@@ -103,6 +124,8 @@ func clear_layer():
 		node.queue_free()
 
 func start(role:int):
+	begin_ms = Time.get_ticks_msec()
+	clock_label.show()
 	play_sound(0)
 	clear_layer()
 	_back.show()
@@ -135,6 +158,8 @@ func weather():
 			_story_stage.draw_line(p-v*radius,p+v*radius,Color.WHITE,5)
 
 func _process(delta):
+	if begin_ms>=0 and duration_ms<0:
+		clock_label.text = Chart.time_label(Time.get_ticks_msec()-begin_ms)
 	elapsed += delta
 	_story_stage.queue_redraw()
 	if phase!="approach" or _confirm:
@@ -155,9 +180,13 @@ func _process(delta):
 		advance()
 
 func _input(event: InputEvent):
+	if phase=="invite" and !_confirm and event is InputEventKey and event.pressed and !event.echo and event.keycode==KEY_E:
+		get_viewport().set_input_as_handled()
+		continue_story()
+		return
 	if phase!="question" or !panel.visible or _confirm or not event is InputEventKey or !event.pressed:
 		return
-	if event.keycode not in [KEY_UP,KEY_DOWN,KEY_ENTER,KEY_KP_ENTER]:
+	if event.keycode not in [KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_ENTER,KEY_KP_ENTER]:
 		return
 	var focused = get_viewport().gui_get_focus_owner()
 	var rows = _options.get_children()
@@ -168,15 +197,17 @@ func _input(event: InputEvent):
 		elif current<0 and focused!=null:
 			return
 	else:
-		var down = event.keycode==KEY_DOWN
+		var down = event.keycode in [KEY_DOWN,KEY_RIGHT]
 		var first = roundi(float(_option_scroll.scroll_vertical)/(rows[0].size.y+4))
-		var index = current+(1 if down else -1) if current>=0 else first+(0 if down else 2)
+		var index = current+(1 if down else -1) if current>=0 else first+(0 if down else 4)
 		var row = rows[clampi(index,0,rows.size()-1)]
 		row.grab_focus()
 		_option_scroll.ensure_control_visible(row)
 	get_viewport().set_input_as_handled()
 
 func _unhandled_input(event):
+	if is_instance_valid(chart_view) or phase in ["chat","invite"]:
+		return
 	if phase in ["explore","flip","practice","birthday"]:
 		chapter.input(event)
 		return
@@ -211,6 +242,11 @@ func cue(state:String,caption:String):
 
 func say(who:String,line:String):
 	clear_layer()
+	var actors = chapter.people.values() if chapter else kids
+	for actor_node in actors:
+		if is_instance_valid(actor_node) and actor_node.is_visible_in_tree() and Cast.NAMES[actor_node.role]==who:
+			Layout.bubble(layer,actor_node,who,line,actors)
+			return
 	var card = UI.panel(layer,Rect2(148,442,664,104))
 	UI.label(card,Rect2(15,9,634,30),who,17,UI.RUST)
 	UI.label(card,Rect2(12,40,640,48),line,18)
@@ -222,6 +258,8 @@ func pause(seconds:float):
 
 func imagine(person, destination:String, line:String):
 	say(Cast.NAMES[person.role],line)
+	await pause(1.85)
+	layer.get_child(0).hide()
 	var anchor:Vector2 = person.position+Vector2(0,-146)
 	var direction := 1 if person==kids[3] else -1
 	for i in 2:
@@ -348,24 +386,21 @@ func advance():
 	_index += 1
 	_show_item()
 
+func _layout(compact:bool):
+	panel.position.x = 140
+	panel.size.x = 680
+	badge.position.x = 16
+	panel.get_node("Collapse").position.x = 590
+	_progress.hide()
+	super(compact)
+
 func _show_item():
+	clear_layer()
 	super()
 	_delay.stop()
-	var height := 38.0
-	for button in _options.get_children():
-		var line = button.get_child(1)
-		line.add_theme_font_size_override("font_size",15)
-		line.size.x = 566
-		line.size.y = line.get_minimum_size().y
-		height = maxf(height,line.size.y+14)
-	for button in _options.get_children():
-		button.custom_minimum_size.y = height
-		button.get_child(0).position.y = (height-26)/2
-		button.get_child(1).size.y = height-14
-	_option_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	_option_scroll.size.y = 3*height+8
-	panel.size.y = _option_scroll.position.y+_option_scroll.size.y+12
-	_speaker.text = "此刻的你" if chapter else ["心里想","回应小雨","小雨的感受","我的感受","我的行动","回应浩浩"][_index]
+	_option_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	Layout.arrange(self)
+	_speaker.text = "此刻的你" if chapter or _index>=6 else ["心里想","回应小雨","小雨的感受","我的感受","我的行动","回应浩浩"][_index]
 	_progress.show()
 	phase = "question"
 	unlock = Time.get_ticks_msec()+300
@@ -387,11 +422,9 @@ func _on_option_pressed(choice:int):
 	if _index in [0,2,3]:
 		_speaker.text = "心里想"
 		_prompt.text = _items[_index].options[choice]
-	if _index==1:
-		_speaker.text = "小雨"
-		if choice==0:
-			_speaker.text = "桌边"
-			_prompt.text = "你没有接话。大家停顿了片刻。"
+	if _index in [1,5]:
+		first_response()
+		return
 	if _index==4:
 		_speaker.text = "此刻的你"
 		_prompt.text = _items[_index].options[choice]
@@ -443,6 +476,18 @@ func _on_next_pressed():
 				hero.pose = "talk"
 				say(Cast.NAMES[hero.role],"大家先别吵了。")
 				await pause(1.3)
+			if _selected_option in [1,2,3]:
+				var reactions = memory.ACTIONS[_selected_option]
+				action_event = {"prompt":"你是浩浩。大家正在为出游地点争论。"+reactions[0],"fallback":reactions[1]}
+				_prompt.text = reactions[1]
+				if story_ai_enabled():
+					_prompt.text = "……"
+					_request_line(action_event,_stamp)
+					get_tree().create_timer(4.0).timeout.connect(_timeout.bind(action_event,_stamp))
+					while _prompt.text=="……":
+						await pause(.1)
+				await invite(5,_prompt.text)
+				_stamp += 1
 			phase = "road"
 			advance()
 		5:
@@ -456,7 +501,13 @@ func _on_next_pressed():
 				kid.queue_redraw()
 			cue("album","收好旅行折页   E")
 
+func _finish_story():
+	duration_ms = Time.get_ticks_msec()-begin_ms
+	clock_label.text = Chart.time_label(duration_ms)
+	super()
+
 func _save_record(record:Dictionary) -> bool:
+	record["duration_ms"] = duration_ms
 	if _story_index==4:
 		record["card_style"] = chapter.card_style()
 	return super(record)
@@ -469,8 +520,15 @@ func _show_saved():
 	clear_layer()
 	var page = UI.panel(layer,Rect2(211,88,538,316))
 	UI.label(page,Rect2(0,18,538,48),UI.TITLES[_story_index]+"  ·  纪念册",25,UI.TEAL)
+	UI.button(panel,Rect2(18,113,150,34),"找大家聊聊",open_chat.bind(-1))
+	var path = _record_path_override if !_record_path_override.is_empty() else GameManager.ASSESSMENT_PROGRESS_PATH
+	var records = GameManager.load_assessment_progress(path).get("stories",{})
+	var summary = Chart.summary(_stories,records)
+	if !summary.is_empty():
+		UI.button(panel,Rect2(180,113,167,34),"小镇成长手账",show_chart.bind(summary,records),true)
+		show_chart(summary,records)
+	_next.show()
 	if chapter:
-		_next.show()
 		chapter.album(page)
 		_prompt.text = "本篇已完成，%d 次选择都已保存。"%_items.size()
 		_next.text = "回到小镇"
@@ -497,3 +555,79 @@ func _return_to_store():
 		super()
 
 
+
+func show_chart(summary,records):
+	if is_instance_valid(chart_view):
+		return
+	chart_view = Chart.new()
+	add_child(chart_view)
+	chart_view.setup(summary,records,_stories)
+	chart_view.accepted.connect(func():
+		GameManager.set_meta("town_invited",true)
+		_delay.stop()
+		_busy = true
+		GameManager.change_scene_with_fade("res://assessment/scenes/Town.tscn")
+	,CONNECT_ONE_SHOT)
+
+func first_response():
+	phase = "playing"
+	panel.hide()
+	_toggle.hide()
+	var role = 4 if _index==1 else 5
+	var lines = ["","你为什么觉得这个主意那么糟？","我明白了。我提议露营，是因为大家能一起搭帐篷。","哼，你的主意又能好到哪儿去？","你不喜欢去山里，我也不喜欢去海边。"] if role==4 else ["别担心，总会有办法的。","你看看我们交的都是些什么朋友！","硬拉大家去不想去的地方，只会弄得更糟。","咱们要是能把山搬到海边就好了。","明明是朋友，连去哪儿玩都商量不好，真让人失望。"]
+	if role==4 and _selected_option==2:
+		say("小雨","我怕夜里住帐篷会冷。")
+		await pause(1.8)
+	var words:String = lines[_selected_option]
+	if words!="":
+		hero.pose = "talk"
+		say("你",words)
+		await pause(clampf(.13*words.length()+.5,1.6,4))
+		hero.pose = ""
+	else:
+		await pause(1.1)
+	clear_layer()
+	while _prompt.text=="……":
+		await pause(.1)
+	await invite(role,_prompt.text)
+	phase = "reply"
+	unlock = 0
+	_on_next_pressed()
+
+func invite(role:int,words:String):
+	phase = "invite"
+	_toggle.hide()
+	last_line = words
+	say(Cast.NAMES[role],words)
+	offer_box = Control.new()
+	add_child(offer_box)
+	UI.button(offer_box,Rect2(246,528,221,46),"和"+Cast.NAMES[role]+"再聊聊",open_chat.bind(role),true)
+	UI.button(offer_box,Rect2(481,528,224,46),"继续故事   E",continue_story)
+	await resumed_story
+	phase = "playing"
+	clear_layer()
+
+func continue_story():
+	if phase!="invite" or _confirm:
+		return
+	offer_box.queue_free()
+	resumed_story.emit()
+
+func open_chat(role:int):
+	if phase not in ["invite","saved"] or _confirm or is_instance_valid(chart_view):
+		return
+	var previous = phase
+	phase = "chat"
+	chat = Chat.new()
+	add_child(chat)
+	var context = ""
+	if role>=0 and _items[_index].id=="Ex5":
+		context = action_event.prompt
+	elif role>=0:
+		var beat = memory.BEATS[_items[_index].id]
+		context = beat[1]+"。"+beat[2+_selected_option][0]
+	chat.setup(self,role,last_line,context)
+	await chat.dismissed
+	phase = previous
+	if previous=="invite":
+		continue_story()

@@ -34,7 +34,7 @@ var _toggle: Button
 var _delay: Timer
 var _prompt: RichTextLabel
 var _option_scroll: ScrollContainer
-var _options: VBoxContainer
+var _options: Control
 var _next: Button
 var _back: Button
 var _background: TextureRect
@@ -117,9 +117,10 @@ func _build_ui() -> void:
 	bar.add_theme_stylebox_override("scroll",UI.box(Color("ebdaba"),Color.TRANSPARENT,0))
 	for state in ["grabber","grabber_highlight","grabber_pressed"]:
 		bar.add_theme_stylebox_override(state,UI.box(Color("ac855a"),Color.TRANSPARENT,0))
-	_options = VBoxContainer.new()
+	_options = Control.new() if has_method("invite") else VBoxContainer.new()
 	_options.custom_minimum_size.x = 622
-	_options.add_theme_constant_override("separation",4)
+	if _options is VBoxContainer:
+		_options.add_theme_constant_override("separation",4)
 	_option_scroll.add_child(_options)
 	_mini = TextureRect.new()
 	_mini.texture_filter = TEXTURE_FILTER_NEAREST
@@ -229,6 +230,11 @@ func _show_item() -> void:
 	var seconds := float(BEAT_SECONDS.get(item.id,1.1))
 	_delay.start(seconds)
 
+func story_ai_enabled() -> bool:
+	var args = OS.get_cmdline_user_args()
+	var explicit_demo = "--town-demo" in args and "--v3-ai" in args
+	return (_record_path_override.is_empty() or explicit_demo) and AIManager.is_configured()
+
 func _on_option_pressed(option_index: int) -> void:
 	if _selected_option >= 0 or _index < 0 or _index >= _items.size() or _confirm:
 		return
@@ -263,7 +269,7 @@ func _on_option_pressed(option_index: int) -> void:
 			if _story_stage.has_method("end_imagination"):
 				_story_stage.call("end_imagination")
 		_prompt.text = event.fallback
-		if AIManager.is_configured() and _record_path_override.is_empty() and not (item.id=="Ex2" and option_index==0):
+		if story_ai_enabled() and not (item.id=="Ex2" and option_index==0):
 			_prompt.text = "……"
 			_request_line(event,_stamp)
 			get_tree().create_timer(4.0).timeout.connect(_timeout.bind(event,_stamp))

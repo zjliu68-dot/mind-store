@@ -400,7 +400,7 @@ func respond(choice:int):
 				game.play_sound(1)
 				await game.pause(1.2)
 				signup.queue_free()
-			await line(13,["那我把表交给老师啦。","好，我记下啦，需要帮忙就叫你。","嗯，那我先把表收起来。","那下次排练见！","嗯，不着急。"][choice])
+			await reply_to(13,choice)
 			prop("medal",Vector2(658,343),.8)
 			task("散场  ·  取走小组的纪念徽章",{"收下小鸡徽章":Vector2(646,401)})
 

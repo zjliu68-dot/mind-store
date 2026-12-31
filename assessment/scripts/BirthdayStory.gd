@@ -264,7 +264,7 @@ func respond(choice:int):
 				return
 			await line(0,["先别吵了，大家都缓一缓。","你们说的都有道理，每家的情况都不一样。","我也要说，凭什么这么说别人家里人？","","对了，下一节是什么课？"][choice])
 			people[5].facing = -1
-			await line(5,["那我先不说了。","嗯，我只知道我家的情况。","我刚才说的是礼物的事！","","我看看课表。"][choice])
+			await reply_to(5,choice)
 			task("放学了  ·  走到右边的门口",{"走出教室":Vector2(823,285)})
 		6:
 			await line(-2,words)

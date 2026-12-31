@@ -31,12 +31,12 @@ func _check_memory() -> void:
 	assert("得分" not in reply.prompt and "score" not in reply.prompt)
 	var next := memory.observe("Ci2",0)
 	assert(memory.history.is_empty() and "露营" not in next.prompt)
-	for id in ["Ci7","F7","Co7"]:
+	for id in ["Ci1","Co5","Co7"]:
 		assert(memory.observe(id,1).is_empty())
 	for id in memory.BEATS:
 		for i in 5:
 			var event := memory.observe(id,i)
-			if id=="T6" and i==3:
+			if (id=="T6" and i==3) or (id=="T1" and i in [0,3]) or (id=="Co6" and i==3):
 				assert(event.is_empty())
 				continue
 			assert(event.fallback.length() <= 40 and not event.fallback.is_empty())

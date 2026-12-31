@@ -270,14 +270,13 @@ func respond(choice:int):
 			game.hero.facing = -1
 			if choice<3:
 				await line(0,["我不想要衣服，能直接给我钱吗？","这不公平！","这不是我想要的礼物。"][choice])
-				await line(12,["你想自己挑礼物呀？","怎么啦？","那你想收到什么呀？"][choice])
 			elif choice==3:
 				game.hero.facing = 1
 				await move_to(Vector2(851,404),.68)
 			else:
 				game.hero.serious = true
 				game.hero.queue_redraw()
-				await line(12,"怎么不高兴了？")
+			await reply_to(12,choice)
 			packing.active = false
 	tasks()
 

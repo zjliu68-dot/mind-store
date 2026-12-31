@@ -8,6 +8,8 @@ func _initialize():
 	run.call_deferred()
 
 func shot(label):
+	if "--v3" in OS.get_cmdline_user_args() and !str(label).begins_with("v3_bubble_") and label not in ["T3","Co1","F5","Ci2"]:
+		return
 	if "--seating" in OS.get_cmdline_user_args() and not label.begins_with("cake_layer_") and label not in ["dinner1","dinner2","Co1","birthday_dining2","birthday_cake4","birthday_album","birthday_cake3"]:
 		return
 	if "--wings" in OS.get_cmdline_user_args() and label!="festival_wings":
@@ -75,6 +77,9 @@ func run():
 					game._on_next_pressed()
 					continue
 				match game.phase:
+					"invite":
+						await shot("v3_bubble_"+str(game._items[game._index].id))
+						game.continue_story()
 					"birthday":
 						var ch=game.chapter
 						if ch.recipe<4:

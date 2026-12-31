@@ -56,7 +56,7 @@ func _build_scene() -> void:
 	_shop_button.size = Vector2(550, 425)
 	_shop_button.flat = true
 	_shop_button.visible = false
-	_shop_button.tooltip_text = "进入心灵便利店"
+	_shop_button.tooltip_text = "进入心愿便利店"
 	_shop_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_shop_button.pressed.connect(_enter_store)
 	_frame.add_child(_shop_button)
@@ -67,11 +67,11 @@ func _layout_frame() -> void:
 	_frame.position = (size - ART_SIZE * zoom) / 2.0
 
 func _play_intro() -> void:
-	_caption.text = "你好呀，%s！欢迎来到海城花园路明珠小学！" % GameManager.student_name("小朋友")
+	_caption.text = "%s，欢迎来到门的另一边！这里是明珠小学。" % GameManager.student_name("小朋友")
 	var pan := create_tween()
 	pan.tween_property(_panorama, "position:x", -1920.0, 4.0).set_trans(Tween.TRANS_SINE)
 	await get_tree().create_timer(2.0).timeout
-	_caption.text = "操场东角，藏着一间和别处不一样的小店——心灵便利店。"
+	_caption.text = "操场东角，藏着一间和别处不一样的小店——心愿便利店。"
 	await pan.finished
 	_caption.text = "轻点小店，推门看看"
 	_shop_button.visible = true

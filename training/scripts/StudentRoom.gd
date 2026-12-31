@@ -29,6 +29,12 @@ var hint: Label
 var walk_button: Button
 var tabs: Array[Button] = []
 var choices: Array[Button] = []
+var intro: Control
+var step := 0
+var since := 0.0
+var who: Label
+var words: Label
+var advance: Button
 var last_change := -10.0
 
 func _ready() -> void:
@@ -40,13 +46,87 @@ func _ready() -> void:
 	texture_filter = TEXTURE_FILTER_NEAREST
 	first_visit = GameManager.student.is_empty()
 	draft = Avatar.DEFAULT.duplicate() if first_visit else GameManager.student.duplicate()
+	var crossing := first_visit and GameManager.has_meta("town_look")
+	if crossing:
+		draft.look = GameManager.get_meta("town_look")
+		draft.hair = hair_by_look[draft.look]
+		GameManager.remove_meta("town_look")
 	hair_by_look[draft.look] = draft.hair
 	preview = Avatar.new().sheet(draft)
 	_build_room()
-	if first_visit:
+	if crossing:
+		_begin_mirror()
+	elif first_visit:
 		_edit()
 	else:
 		_student_card(false)
+
+func _begin_mirror():
+	desk.hide()
+	intro = Control.new()
+	intro.size = size
+	add_child(intro)
+	UI.badge(intro,"镜子里的另一个我",Rect2(22,18,205,44))
+	_button(intro,"跳过剧情",Rect2(808,18,128,44),_finish_mirror)
+	var panel = UI.frame(intro,Rect2(50,463,860,117))
+	who = UI.label(panel,"你",Rect2(33,13,300,31),17,UI.TEAL)
+	words = UI.label(panel,"唔……这是哪里？那面镜子好像在发光。",Rect2(33,43,594,59),19)
+	advance = _button(panel,"走近镜子",Rect2(655,34,175,52),_next_mirror,true)
+	advance.grab_focus()
+	intro.modulate.a = 0
+	intro.create_tween().tween_property(intro,"modulate:a",1.0,.4).set_delay(1.35)
+
+func _next_mirror():
+	if not intro or step==1 or step==5 or (step==0 and elapsed<1.35):
+		return
+	step += 1
+	since = elapsed
+	match step:
+		1:
+			advance.disabled = true
+			advance.text = "走近镜子"
+			words.text = "镜子里的影子也跟着我动了……"
+		3:
+			who.text = "团团"
+			words.text = "欢迎来到心愿世界！我是团团。\n在这里，你可以决定自己想成为的样子。"
+		4:
+			words.text = "来吧，试试衣柜里的衣服！"
+			advance.text = "打开衣柜"
+		5:
+			intro.hide()
+
+func _finish_mirror():
+	if not intro:
+		return
+	intro.queue_free()
+	intro = null
+	_edit()
+	hint.text = "试试喜欢的衣服，\n再转个身看看吧！"
+	_choose_tab(3)
+	tabs[3].grab_focus()
+
+func _mirror_scene():
+	var dt = elapsed-since
+	var walk = 0.0 if step==0 else (smoothstep(0,1.15,dt) if step==1 else 1.0)
+	var zoom = smoothstep(0,.55,dt) if step==5 else 0.0
+	var frame = int(dt*8)%4 if step==1 else 0
+	var glow = .65+.3*sin(elapsed*4)
+	for point in [Vector2(397,145),Vector2(559,228),Vector2(496,55)]:
+		draw_rect(Rect2(point-Vector2(9,2),Vector2(18,4)),Color(1,1,.82,glow))
+		draw_rect(Rect2(point-Vector2(2,9),Vector2(4,18)),Color(1,1,.82,glow))
+	var reflection = Rect2(414-30*zoom,70+28*zoom,132+60*zoom,154+70*zoom)
+	draw_texture_rect_region(preview,reflection,Avatar.region(0,frame),Color(1,1,1,smoothstep(.12,.8,walk)))
+	var feet = 456-roundf(56*walk)+roundf(200*zoom)
+	draw_texture_rect_region(preview,Rect2(408,feet-168,144,168),Avatar.region(1,frame))
+	if step>=3:
+		var hop = sin(PI*clampf(dt/.55,0,1)) if step==3 else 0.0
+		draw_set_transform(Vector2(185,360-40*hop),0,Vector2(4,4))
+		Pet.paint(self,Vector2.ZERO,elapsed,6 in GameManager.campus_stars)
+		draw_set_transform(Vector2.ZERO,0,Vector2.ONE)
+	if step==0 and elapsed<1.5:
+		var lid = 300*(1-smoothstep(.35,1.48,elapsed)) + 63*sin(PI*clampf((elapsed-.81)/.34,0,1))
+		draw_rect(Rect2(0,0,960,lid),Color("211d35"))
+		draw_rect(Rect2(0,600-lid,960,lid),Color("211d35"))
 
 func _button(parent: Control, title: String, rect: Rect2, action: Callable, selected := false) -> Button:
 	var b := Button.new()
@@ -242,12 +322,24 @@ func _walk() -> void:
 
 func _process(delta: float) -> void:
 	elapsed += delta
+	if intro:
+		if step==1 and elapsed-since>=1.15:
+			step = 2
+			words.text = "咦？镜子里的这个人……是我吗？"
+			advance.disabled = false
+			advance.text = "继续  ›"
+			advance.grab_focus()
+		elif step==5 and elapsed-since>=.55:
+			_finish_mirror()
 	queue_redraw()
 
 func _draw() -> void:
 	if not preview:
 		return
 	draw_texture_rect(ROOM,Rect2(0,0,960,600),false)
+	if intro:
+		_mirror_scene()
+		return
 	if not editing:
 		return
 	var jump := sin(clampf((elapsed-last_change)/0.35,0,1)*PI)
@@ -390,6 +482,15 @@ func _exit() -> void:
 		GameManager.change_scene_with_fade(HOME if first_visit else STORE,true)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if intro:
+		if event.is_action_pressed("ui_cancel"):
+			_finish_mirror()
+		elif event.is_action_pressed("interact") or (event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_E):
+			_next_mirror()
+		else:
+			return
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("ui_cancel"):
 		if classroom:
 			_close_class()
